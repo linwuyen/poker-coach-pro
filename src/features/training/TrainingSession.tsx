@@ -4,6 +4,7 @@ import { CardUI } from '../../components/CardUI';
 import { getDifficultyWeight, isDelayedReview, makeMasteryKey, resolveFeedbackQuality } from '../../learning-engine';
 import { inferSituationIdsFromScenarioStep, scenarioContextFamilyId, scenarioDecisionFamilyId } from '../../learning-engine/contextIdentity';
 import { inferScenarioStepSkillIds } from '../../learning-engine/skillGraph';
+import { applyFluencyToSchedule, fluencyThresholdMs } from '../../learning-engine/efficientLearning';
 import { ActionType, Feedback, HistoryItem, ReasoningProbeResult, Scenario, ScenarioStep } from '../../types';
 import { analyzeHandMath, evaluateHandStrength } from '../../utils/handMath';
 import { createAttemptId, getReviewSchedule } from '../../utils/history';
@@ -121,7 +122,13 @@ export function TrainingSession({ scenarios, history, title, continuous = false,
     const result = step.feedbacks[action];
     if (!result) return;
     const now = Date.now();
-    const schedule = getReviewSchedule(result.score, latestPrevious, undefined, now);
+    // Correct but slow is not yet automatic: the interval must not grow (see efficientLearning).
+    const schedule = applyFluencyToSchedule(
+      getReviewSchedule(result.score, latestPrevious, undefined, now),
+      { correct: result.score >= 8, durationMs: now - startedAt.current, street: step.street },
+      latestPrevious,
+      now,
+    );
     const verifiedCashEv = scenario.type === 'Cash Game'
       && typeof result.evidence?.evLossBB === 'number'
       && Number.isFinite(result.evidence.evLossBB)
@@ -279,7 +286,14 @@ export function ScenarioExplanation({ feedback, selectedAction, currentItem, sce
             <Pill>你：{selectedAction ? ACTION_LABELS[selectedAction] || selectedAction : '-'}</Pill>
             <Pill>{exact ? '本題最佳解' : '教學建議'}：{ACTION_LABELS[feedback.bestAction] || feedback.bestAction}</Pill>
             <Pill>評分 {feedback.score}/10</Pill>
+            {typeof currentItem.durationMs === 'number' && <Pill>{(currentItem.durationMs / 1000).toFixed(1)} 秒{isCorrect && currentItem.durationMs > fluencyThresholdMs(step.street) ? ' · 答對但偏慢，會提早複習' : ''}</Pill>}
           </div>
+        </div>
+
+        <div data-testid="takeaway-rule" className="rounded-xl border border-emerald-500/25 bg-emerald-500/8 p-4">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300">帶走一句話</div>
+          <p className="mt-2 text-base font-semibold leading-7 text-emerald-50">{feedback.remember}</p>
+          {!isCorrect && <p className="mt-1 text-[11px] text-emerald-200/70">已收進「我的規則本」，打牌前翻一次。</p>}
         </div>
 
         <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
@@ -288,6 +302,8 @@ export function ScenarioExplanation({ feedback, selectedAction, currentItem, sce
           {!isCorrect && feedback.conceptualError && feedback.conceptualError !== '無' && <div className="mt-3 rounded-lg border border-red-500/15 bg-red-500/5 p-3 text-xs leading-5 text-red-200/80"><b>核心觀念：</b>{feedback.conceptualError}</div>}
         </div>
 
+        <details data-testid="explanation-details" className="group space-y-4 rounded-xl border border-slate-800/70 bg-slate-950/20 p-3">
+        <summary className="cursor-pointer select-none text-xs font-semibold text-slate-400 group-open:mb-3">展開細節：牌力、數學、證據與其他選項</summary>
         <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-cyan-200"><Scale className="h-4 w-4" />牌力與數學</div>
           <div className="mt-3 grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-4">
@@ -327,10 +343,7 @@ export function ScenarioExplanation({ feedback, selectedAction, currentItem, sce
           </div>
         </div>}
 
-        <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/5 p-4">
-          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300">下次記住</div>
-          <p className="mt-2 text-sm leading-6 text-emerald-100/85">{feedback.remember}</p>
-        </div>
+        </details>
 
         <AdvancedToolLinks tournament={scenario.type === 'Tournament'} context={analysisContext} />
 

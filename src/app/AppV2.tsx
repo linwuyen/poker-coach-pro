@@ -1,5 +1,5 @@
 import { lazy, ReactNode, Suspense, useMemo, useState } from 'react';
-import { BarChart3, Brain, CalendarClock, CheckCircle2, Clock3, Gauge, Infinity as InfinityIcon, Play, Target, TimerReset } from 'lucide-react';
+import { BarChart3, BookOpen, Brain, CalendarClock, CheckCircle2, Clock3, Gauge, Grid3x3, Infinity as InfinityIcon, NotebookPen, Play, Target, TimerReset, Zap } from 'lucide-react';
 import { scenarios } from '../data';
 import { HistoryItem, PlayerProfile, Scenario } from '../types';
 import { AppPage, AppShell } from './AppShell';
@@ -17,11 +17,16 @@ import { tournamentEvaluationScenarios } from '../teaching/tournamentMathScenari
 import { adaptiveCalibrationReport, buildKnowledgeStates, SkillKnowledgeState, verifiedEvNorthStar, VerifiedEvNorthStar } from '../learning-engine/closedLoop';
 import { loadHistory, persistHistoryItem, TrainingBackup, updateHistoryCoordinated, upsertHistoryItem } from '../utils/history';
 import { buildDueDrillQueue, type DueDrillReview } from '../learning-engine/drillReviews';
+import { buildRulebook, fluencyReport, FLUENCY_THRESHOLD_MS, FluencyReport, learningEfficiency, LearningEfficiency, RulebookEntry } from '../learning-engine/efficientLearning';
+import { buildGeneratedVariantPool } from '../learning-engine/variantGenerator';
+import { coreScenarios } from '../teaching/scenarioCatalog';
+import { LiveHandLogger } from '../features/training/LiveHandLogger';
 
 const RangeReview = lazy(() => import('../features/range/RangeReadingTrainer').then(module => ({ default: module.RangeReadingTrainer })));
+const RangeGridTrainer = lazy(() => import('../features/range/RangeGridTrainer').then(module => ({ default: module.RangeGridTrainer })));
 const CounterfactualReview = lazy(() => import('../features/training/CounterfactualTrainer').then(module => ({ default: module.CounterfactualTrainer })));
 
-const TRAINING_TYPES = new Set(['scenario', 'range', 'counterfactual', 'solver-corpus', 'transfer']);
+const TRAINING_TYPES = new Set(['scenario', 'range', 'counterfactual', 'solver-corpus', 'transfer', 'gto']);
 
 export default function AppV2() {
   const [page, setPage] = useState<AppPage>('today');
@@ -34,6 +39,7 @@ export default function AppV2() {
   const [drillReview, setDrillReview] = useState<DueDrillReview | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [tool, setTool] = useState<'range-grid' | 'live-log' | null>(null);
 
   const trackHistory = useMemo(() => historyForTrainingTrack(history, track), [history, track]);
   const coverageCatalog = useMemo(() => trainingTrackCoverageCatalog(scenarios, [...exactMathEvaluationScenarios, ...tournamentEvaluationScenarios], track, profile), [track, profile]);
@@ -45,13 +51,18 @@ export default function AppV2() {
   const calibration = useMemo(() => adaptiveCalibrationReport(trackHistory), [trackHistory]);
   const dueCount = useMemo(() => currentDueReviews(trackHistory).length, [trackHistory]);
   const dueDrills = useMemo(() => buildDueDrillQueue(trackHistory, track), [trackHistory, track]);
+  const rulebookScenarios = useMemo(() => [...scenarios, ...buildGeneratedVariantPool(coreScenarios, 6)], []);
+  const rulebook = useMemo(() => buildRulebook(trackHistory, rulebookScenarios), [trackHistory, rulebookScenarios]);
+  const fluency = useMemo(() => fluencyReport(trackHistory), [trackHistory]);
+  const efficiency = useMemo(() => learningEfficiency(trackHistory), [trackHistory]);
+  const openTool = (next: 'range-grid' | 'live-log') => { setHistory(loadHistory()); setDrillReview(null); setSessionOpen(false); setLesson(null); setTool(next); window.scrollTo({ top: 0 }); };
   const closeDrillReview = () => { setHistory(loadHistory()); setDrillReview(null); };
   const todayStart = startOfLocalDay(Date.now());
   const todayItems = trackHistory.filter(item => item.timestamp >= todayStart && TRAINING_TYPES.has(item.trainingType || ''));
   const weekItems = trackHistory.filter(item => item.timestamp >= Date.now() - 7 * 86400000 && TRAINING_TYPES.has(item.trainingType || ''));
 
-  const changePage = (next: AppPage) => { setHistory(loadHistory()); setDrillReview(null); setSessionOpen(false); setLesson(null); setPage(next); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-  const startInfinite = () => { setLesson(null); setSessionOpen(true); setPage('train'); window.scrollTo({ top: 0 }); };
+  const changePage = (next: AppPage) => { setHistory(loadHistory()); setDrillReview(null); setTool(null); setSessionOpen(false); setLesson(null); setPage(next); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const startInfinite = () => { setTool(null); setLesson(null); setSessionOpen(true); setPage('train'); window.scrollTo({ top: 0 }); };
   const startExam = () => { window.location.hash = '#exam-mode'; };
   const recordHistory = (item: HistoryItem) => {
     setHistory(previous => upsertHistoryItem(previous, item));
@@ -74,16 +85,49 @@ export default function AppV2() {
 
   return <AppShell page={page} onPageChange={changePage} onOpenSettings={() => setSettingsOpen(true)}>
     <section className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4" aria-label="訓練賽制"><div><div className="text-xs text-slate-400">目前訓練與進度</div><div className="mt-1 font-semibold">{trainingTrackLabel(track)}</div></div><div className="flex flex-wrap gap-2">{(['cash', 'tournament'] as const).map(value => <button key={value} data-testid={`track-${value}`} type="button" aria-pressed={track === value} disabled={!profile.formats.includes(value)} onClick={() => { setHistory(loadHistory()); setDrillReview(null); setTrack(saveTrainingTrack(value)); setSessionOpen(false); setLesson(null); }} className={`rounded-xl border px-4 py-2 text-sm disabled:opacity-35 ${track === value ? 'border-emerald-500 bg-emerald-500/15 text-emerald-200' : 'border-slate-700 text-slate-300'}`}>{trainingTrackLabel(value)}</button>)}<button onClick={() => setOnboardingOpen(true)} className="rounded-xl border border-slate-700 px-4 py-2 text-sm text-slate-400">調整偏好</button></div><p className="w-full text-xs text-slate-500">{profile.tableSizes.join(' / ')} · {profile.stackBands.join(' / ')} BB · {profile.focusAreas.join(' / ')}。未啟用的賽制可在偏好中開啟；兩種賽制分開記錄進度。PokerBench 剩餘有效籌碼未知，只在全部籌碼區間都選取時納入。</p></section>
-    {drillReview ? <Suspense fallback={<p className="p-6 text-sm text-slate-400">載入原題複習…</p>}><div data-testid="active-drill-review"><p className="mb-3 text-sm text-amber-200">到期複習 · 原題重做；儲存成功後按下一題返回佇列。</p>{drillReview.kind === 'range' ? <RangeReview key={drillReview.id} reviewQuestion={drillReview.question} onExit={closeDrillReview} onComplete={closeDrillReview} /> : <CounterfactualReview key={drillReview.id} reviewQuestion={drillReview.question} reviewDimension={drillReview.dimension} onExit={closeDrillReview} onComplete={closeDrillReview} />}</div></Suspense> : lesson ? <TrainingSession key={lesson.id} scenarios={[lesson]} history={trackHistory} title={lesson.title} onRecord={recordHistory} onExit={() => setLesson(null)} onComplete={() => setLesson(null)} /> : sessionOpen ? <InfiniteTrainingTable key={`${track}:${profile.updatedAt}`} track={track} profile={profile} scenarioBank={scenarios} history={trackHistory} onRecord={recordHistory} onExit={() => { setSessionOpen(false); setLesson(null); setPage('today'); }} /> : <>
+    {tool === 'range-grid' ? <Suspense fallback={<p className="p-6 text-sm text-slate-400">載入範圍格…</p>}><RangeGridTrainer history={trackHistory} defaultTableSize={profile.tableSizes.includes('6max') ? '6max' : '9max'} onRecord={recordHistory} onExit={() => setTool(null)} /></Suspense> : tool === 'live-log' ? <LiveHandLogger track={track} history={trackHistory} onExit={() => setTool(null)} onTrain={startInfinite} /> : drillReview ? <Suspense fallback={<p className="p-6 text-sm text-slate-400">載入原題複習…</p>}><div data-testid="active-drill-review"><p className="mb-3 text-sm text-amber-200">到期複習 · 原題重做；儲存成功後按下一題返回佇列。</p>{drillReview.kind === 'range' ? <RangeReview key={drillReview.id} reviewQuestion={drillReview.question} onExit={closeDrillReview} onComplete={closeDrillReview} /> : <CounterfactualReview key={drillReview.id} reviewQuestion={drillReview.question} reviewDimension={drillReview.dimension} onExit={closeDrillReview} onComplete={closeDrillReview} />}</div></Suspense> : lesson ? <TrainingSession key={lesson.id} scenarios={[lesson]} history={trackHistory} title={lesson.title} onRecord={recordHistory} onExit={() => setLesson(null)} onComplete={() => setLesson(null)} /> : sessionOpen ? <InfiniteTrainingTable key={`${track}:${profile.updatedAt}`} track={track} profile={profile} scenarioBank={scenarios} history={trackHistory} onRecord={recordHistory} onExit={() => { setSessionOpen(false); setLesson(null); setPage('today'); }} /> : <>
       {page === 'today' && <TodayPage track={track} history={trackHistory} dailyGoal={profile.dailyQuestions} todayItems={todayItems} dueCount={dueCount} weaknesses={weaknesses} metrics={metrics} weekItems={weekItems} northStar={northStar} onStart={startInfinite} onNavigate={changePage} />}
+      {page === 'today' && <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_320px]"><RulebookPanel entries={rulebook} /><QuickTools track={track} onTool={openTool} /></div>}
       {page === 'train' && <TrainPage track={track} onStart={startInfinite} onExam={startExam} />}
+      {page === 'train' && <div className="mt-6"><QuickTools track={track} onTool={openTool} /></div>}
       {(page === 'today' || page === 'train') && <div className="mt-6"><CurriculumPanel track={track} profile={profile} history={trackHistory} onStart={setLesson} onPreferences={() => setOnboardingOpen(true)} /></div>}
-      {page === 'analysis' && <ProgressPage track={track} scenarioBank={coverageCatalog} history={trackHistory} metrics={metrics} weaknesses={weaknesses} mastery={mastery} dueCount={dueCount} northStar={northStar} knowledge={knowledge} calibration={calibration} onStart={startInfinite} onExam={startExam} />}
+      {page === 'analysis' && <ProgressPage track={track} scenarioBank={coverageCatalog} history={trackHistory} metrics={metrics} weaknesses={weaknesses} mastery={mastery} dueCount={dueCount} northStar={northStar} knowledge={knowledge} calibration={calibration} fluency={fluency} efficiency={efficiency} rulebook={rulebook} onStart={startInfinite} onExam={startExam} />}
       <DueDrillQueue reviews={dueDrills} onStart={setDrillReview} />
     </>}
     <SettingsDrawer open={settingsOpen} profile={profile} history={history} starredIds={starredIds} onClose={() => setSettingsOpen(false)} onEditProfile={() => { setSettingsOpen(false); setOnboardingOpen(true); }} onRestore={restoreBackup} />
     {onboardingOpen && <Onboarding initial={profile} onComplete={completeOnboarding} />}
   </AppShell>;
+}
+
+function RulebookPanel({ entries, limit = 6 }: { entries: RulebookEntry[]; limit?: number }) {
+  const open = entries.filter(entry => !entry.resolved);
+  return <section data-testid="rulebook" className="rounded-2xl border border-emerald-500/20 bg-slate-900/45 p-5">
+    <div className="flex items-center justify-between gap-3"><h3 className="flex items-center gap-2 font-semibold"><BookOpen className="h-4 w-4 text-emerald-400" />我的規則本</h3><span className="text-xs text-slate-500">{open.length} 條待鞏固 · {entries.length - open.length} 條已修正</span></div>
+    <p className="mt-1 text-xs text-slate-500">答錯的題目各留一句帶走規則；打牌前花 2 分鐘翻一次。之後在同一題答對就標為已修正。</p>
+    {entries.length ? <ol className="mt-4 space-y-2">{entries.slice(0, limit).map(entry => <li key={entry.rule} className={`rounded-xl border p-3 ${entry.resolved ? 'border-slate-800 bg-slate-950/20 text-slate-500' : 'border-slate-700 bg-slate-950/40'}`}>
+      <div className={`text-sm leading-6 ${entry.resolved ? 'line-through decoration-slate-600' : 'text-slate-100'}`}>{entry.rule}</div>
+      <div className="mt-1 text-[11px] text-slate-500">{entry.conceptLabel} · 錯 {entry.misses} 次 · {entry.scenarioTitle}</div>
+    </li>)}</ol> : <EmptyState text="還沒有答錯的題目；答錯時的帶走規則會自動收進來。" />}
+  </section>;
+}
+
+function QuickTools({ track, onTool }: { track: TrainingTrack; onTool: (tool: 'range-grid' | 'live-log') => void }) {
+  return <section className="space-y-3 rounded-2xl border border-slate-800 bg-slate-900/45 p-5">
+    <h3 className="font-semibold">快速工具</h3>
+    {track === 'cash' && <button data-testid="open-range-grid" type="button" onClick={() => onTool('range-grid')} className="flex w-full items-start gap-3 rounded-xl border border-slate-700 p-4 text-left hover:border-emerald-500/50"><Grid3x3 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" /><span><span className="block text-sm font-semibold">範圍格練習</span><span className="mt-1 block text-xs text-slate-500">在 13×13 格上塗出整個開池範圍，一題覆蓋 1326 組牌。</span></span></button>}
+    <button data-testid="open-live-log" type="button" onClick={() => onTool('live-log')} className="flex w-full items-start gap-3 rounded-xl border border-slate-700 p-4 text-left hover:border-emerald-500/50"><NotebookPen className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" /><span><span className="block text-sm font-semibold">記錄實戰手牌</span><span className="mt-1 block text-xs text-slate-500">打完牌 30 秒記下沒把握的牌，接下來的訓練會插入同概念題目。</span></span></button>
+  </section>;
+}
+
+function LearningEfficiencyPanel({ efficiency, fluency }: { efficiency: LearningEfficiency; fluency: FluencyReport }) {
+  const gain = (value: number | undefined) => value === undefined ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(2)} 百分點`;
+  const fluencyValue = (bucket: FluencyReport['preflop']) => bucket.fluencyRate === undefined ? '—' : `${bucket.fluencyRate}%`;
+  const fluencyDetail = (bucket: FluencyReport['preflop'], limitMs: number) => bucket.correct ? `${bucket.fluent}/${bucket.correct} 個答對的決策在 ${limitMs / 1000} 秒內 · 中位數 ${((bucket.medianCorrectMs || 0) / 1000).toFixed(1)} 秒` : `近 14 天沒有答對樣本；目標 ${limitMs / 1000} 秒內`;
+  return <section data-testid="learning-efficiency" className="grid gap-4 md:grid-cols-3">
+    <MetricCard icon={<Zap className="h-5 w-5" />} label="學習效率 · 每 10 分鐘訓練" value={gain(efficiency.gainPer10Min)} detail={efficiency.reason || `最近兩次 Hidden Exam 之間訓練 ${efficiency.trainingMinutesBetween} 分鐘；全程 ${gain(efficiency.overallGainPer10Min)}／10 分鐘（${efficiency.overallTrainingMinutes} 分鐘）。`} />
+    <MetricCard icon={<Clock3 className="h-5 w-5" />} label="翻前流暢度" value={fluencyValue(fluency.preflop)} detail={fluencyDetail(fluency.preflop, FLUENCY_THRESHOLD_MS.preflop)} />
+    <MetricCard icon={<Clock3 className="h-5 w-5" />} label="翻後流暢度" value={fluencyValue(fluency.postflop)} detail={fluencyDetail(fluency.postflop, FLUENCY_THRESHOLD_MS.postflop)} />
+  </section>;
 }
 
 function DueDrillQueue({ reviews, onStart }: { reviews: DueDrillReview[]; onStart: (review: DueDrillReview) => void }) {
@@ -114,7 +158,7 @@ function TrainPage({ track, onStart, onExam }: { track: TrainingTrack; onStart: 
   </div>;
 }
 
-function ProgressPage({ track, scenarioBank, history, metrics, weaknesses, mastery, dueCount, northStar, knowledge, calibration, onStart, onExam }: { track: TrainingTrack; scenarioBank: Scenario[]; history: HistoryItem[]; metrics: ReturnType<typeof getLearningMetrics>; weaknesses: WeaknessInsight[]; mastery: ReturnType<typeof calculateMastery>; dueCount: number; northStar: VerifiedEvNorthStar; knowledge: SkillKnowledgeState[]; calibration: ReturnType<typeof adaptiveCalibrationReport>; onStart: () => void; onExam: () => void }) {
+function ProgressPage({ track, scenarioBank, history, metrics, weaknesses, mastery, dueCount, northStar, knowledge, calibration, fluency, efficiency, rulebook, onStart, onExam }: { track: TrainingTrack; scenarioBank: Scenario[]; history: HistoryItem[]; metrics: ReturnType<typeof getLearningMetrics>; weaknesses: WeaknessInsight[]; mastery: ReturnType<typeof calculateMastery>; dueCount: number; northStar: VerifiedEvNorthStar; knowledge: SkillKnowledgeState[]; calibration: ReturnType<typeof adaptiveCalibrationReport>; fluency: FluencyReport; efficiency: LearningEfficiency; rulebook: RulebookEntry[]; onStart: () => void; onExam: () => void }) {
   const recent = [...history].filter(item => TRAINING_TYPES.has(item.trainingType || '') || item.examMode).sort((a, b) => b.timestamp - a.timestamp).slice(0, 12);
   const topKnowledge = knowledge[0];
   const evValue = northStar.recentAverageEvLossBB === undefined ? 'Unavailable' : `${northStar.recentAverageEvLossBB.toFixed(3)} BB`;
@@ -123,11 +167,15 @@ function ProgressPage({ track, scenarioBank, history, metrics, weaknesses, maste
   return <div className="space-y-6" data-testid="player-progress">
     <section className="grid gap-4 md:grid-cols-4"><TrackOutcome track={track} history={history} cashValue={evValue} cashDetail={delta === undefined ? "需要兩次已完成算術評估" : `${delta <= 0 ? "↓" : "↑"} ${Math.abs(delta).toFixed(3)} BB/decision vs 上次算術評估`} />{track === "cash" ? <MetricCard icon={<Target className="h-5 w-5" />} label="算術練習改善 / 時間" value={roi === undefined ? "Unavailable" : `${roi.toFixed(3)} BB/h`} detail="只測已驗證算術題；不代表實戰每小時收益" /> : <IcmCoverage history={history} />}<MetricCard icon={<Clock3 className="h-5 w-5" />} label="延遲留存" value={metrics.delayedSamples ? `${metrics.delayedRetention}%` : "—"} detail="延遲 retrieval" /><MetricCard icon={<Brain className="h-5 w-5" />} label="Transfer" value={metrics.transferSamples ? `${metrics.transferScore}%` : "—"} detail="陌生情境遷移" /></section>
 
+    <LearningEfficiencyPanel efficiency={efficiency} fluency={fluency} />
+
     <Panel title="下一個最值得修的能力" subtitle="Knowledge State 同時看理解、保持、遷移、不確定性與 EV severity">{topKnowledge ? <div className="rounded-2xl border border-amber-500/20 bg-amber-500/6 p-5"><div className="text-xs text-amber-300">最高 Learning Priority</div><div className="mt-2 text-2xl font-bold">{topKnowledge.label}</div><div className="mt-3 grid gap-2 text-xs sm:grid-cols-3 lg:grid-cols-6"><SmallMetric label="理解" value={`${topKnowledge.understanding}%`} /><SmallMetric label="Retention" value={formatPercent(topKnowledge.retention)} /><SmallMetric label="Transfer" value={formatPercent(topKnowledge.transfer)} /><SmallMetric label="Reasoning" value={formatPercent(topKnowledge.reasoning)} /><SmallMetric label="Uncertainty" value={`${Math.round(topKnowledge.uncertainty)}%`} /><SmallMetric label="Priority" value={`${topKnowledge.priority}%`} /></div></div> : <EmptyState text="目前還沒有足夠決策資料。" />}</Panel>
 
     <Panel title="Knowledge State / Skill Coverage" subtitle="理解、保持、遷移與 reasoning 分開估計；0 evidence 直接顯示 data gap"><div className="overflow-x-auto" data-testid="knowledge-state-matrix"><table className="w-full min-w-[760px] text-left text-xs"><thead className="text-slate-500"><tr><th className="pb-3">Skill</th><th>理解</th><th>Retention</th><th>Transfer</th><th>Reasoning</th><th>Evidence</th><th>Uncertainty</th><th>Priority</th></tr></thead><tbody className="divide-y divide-slate-800">{knowledge.slice(0, 12).map(state => <tr key={state.skillId}><td className="py-3 pr-4"><div className="font-medium text-slate-200">{state.label}</div>{state.dataGap && <span className="mt-1 inline-block rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] text-amber-300">DATA GAP</span>}</td><td>{state.understanding}%</td><td>{formatPercent(state.retention)}</td><td>{formatPercent(state.transfer)}</td><td>{formatPercent(state.reasoning)}</td><td>{state.evidenceCount}</td><td>{Math.round(state.uncertainty)}%</td><td className="font-mono text-cyan-300">{state.priority}%</td></tr>)}</tbody></table></div></Panel>
 
     <SituationCoverageMatrix scenarioBank={scenarioBank} history={history} />
+
+    <RulebookPanel entries={rulebook} limit={20} />
 
     <Panel title="Adaptive Calibration" subtitle="校準的是系統對『這題你會不會做對』的預測，不是 solver truth"><div data-testid="adaptive-calibration" className="grid gap-3 md:grid-cols-3"><SmallMetric label="Prediction samples" value={String(calibration.samples)} /><SmallMetric label="Brier score" value={calibration.brierScore === undefined ? 'Unavailable' : calibration.brierScore.toFixed(3)} /><SmallMetric label="Calibration error" value={calibration.calibrationError === undefined ? 'Unavailable' : calibration.calibrationError.toFixed(3)} /></div>{calibration.bins.length > 0 && <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">{calibration.bins.map(bin => <div key={bin.min} className="rounded-xl border border-slate-800 bg-slate-950/35 p-3"><div className="text-[10px] text-slate-500">{Math.round(bin.min * 100)}–{Math.round(bin.max * 100)}% · n={bin.samples}</div><div className="mt-1 font-mono text-xs">pred {Math.round(bin.predicted * 100)}% → actual {Math.round(bin.observed * 100)}%</div></div>)}</div>}</Panel>
 

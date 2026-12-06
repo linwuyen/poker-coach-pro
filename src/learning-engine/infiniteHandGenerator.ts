@@ -56,10 +56,14 @@ export interface InfinitePoolSummary {
   distinctPositions: number;
 }
 
-const SOURCE_TARGET: Record<InfiniteHandSource, number> = {
-  curated: 0.30,
-  'safe-variant': 0.25,
-  pokerbench: 0.45,
+/**
+ * Label-only PokerBench rows give the weakest feedback (no rationale, EV or mixed frequency),
+ * so they are a minority of practice hands; authored hands with explanations lead.
+ */
+export const SOURCE_TARGET: Record<InfiniteHandSource, number> = {
+  curated: 0.45,
+  'safe-variant': 0.35,
+  pokerbench: 0.20,
 };
 
 function fnv1a(value: string): string {
