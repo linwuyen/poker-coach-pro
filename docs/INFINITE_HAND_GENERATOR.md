@@ -86,9 +86,9 @@ After truth and novelty constraints are satisfied, selection uses bounded weight
 Current source targets:
 
 ```text
-curated       30%
-safe variant  25%
-PokerBench    45%
+curated       45%
+safe variant  35%
+PokerBench    20%
 ```
 
 Within an eligible source, historical misses and due-review evidence increase a candidate's weight. Unseen candidates receive a novelty prior.

@@ -217,6 +217,18 @@ export interface HistoryItem {
   utilityUnit?: UtilityUnit;
   utilityModel?: UtilityModel;
   transferLevel?: TransferLevel;
+
+  // Efficient-learning planner annotations.
+  /** Concept (skill-level) grouping used for blocked acquisition and concept review. */
+  conceptId?: string;
+  /** Why the planner served this hand. Absent means the ordinary adaptive selector. */
+  learningLane?: 'acquisition' | 'concept-review' | 'live-hand';
+  /** A concept review answered with a different hand settles this due mastery key. */
+  reviewCoversMasteryKey?: string;
+  coveredNextReviewAt?: number;
+  coveredReviewIntervalDays?: number;
+  /** Live-hand log entry that requested this drill. */
+  liveHandId?: string;
 }
 
 export type PlayerExperience = 'beginner' | 'intermediate' | 'advanced';

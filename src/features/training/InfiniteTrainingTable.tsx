@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Database, Infinity as InfinityIcon, ShieldCheck, Target } from 'lucide-react';
+import { BookOpen, Database, Infinity as InfinityIcon, Layers, ShieldCheck, Target } from 'lucide-react';
 import { HistoryItem, PlayerProfile, Scenario } from '../../types';
 import { DEFAULT_PLAYER_PROFILE } from '../../domain/playerProfile';
 import { TrainingTrack, pokerBenchMatchesTrainingTrack, scenarioMatchesTrainingTrack, trainingTrackLabel } from '../../domain/trainingTrack';
@@ -15,11 +15,16 @@ import {
 } from '../../learning-engine/infiniteHandGenerator';
 import { selectTargetedReviewCandidates, targetedReviewReason } from '../../learning-engine/targetedReview';
 import { appendReliabilityEvent } from '../../observability/reliability';
+import { getHistoryMasteryKey } from '../../learning-engine';
+import { getReviewSchedule } from '../../utils/history';
+import { applyFluencyToSchedule, candidateConceptId, conceptProgress, LearningPlan, planNextLearningStep, ruleCardForConcept, RuleCard } from '../../learning-engine/efficientLearning';
+import { liveHandTargets, loadLiveHands } from '../../learning-engine/liveHandLog';
 import { loadPokerBenchSplit, PokerBenchRow } from '../../solver-data/pokerbench';
 import { TrainingSession } from './TrainingSession';
 import { SolverDecisionSession } from './SolverDecisionSession';
 
 type AttemptLearningAnnotation = Pick<HistoryItem, 'predictedSuccessProbability' | 'learningPriorityScore'>;
+type AttemptLaneAnnotation = Pick<HistoryItem, 'conceptId' | 'learningLane' | 'reviewCoversMasteryKey' | 'coveredNextReviewAt' | 'coveredReviewIntervalDays' | 'liveHandId'>;
 
 export function InfiniteTrainingTable({ scenarioBank, history, onRecord, onExit, track = 'cash', profile = DEFAULT_PLAYER_PROFILE }: {
   scenarioBank: Scenario[];
@@ -39,6 +44,11 @@ export function InfiniteTrainingTable({ scenarioBank, history, onRecord, onExit,
   const [targetedActive, setTargetedActive] = useState(false);
   const [targetedReason, setTargetedReason] = useState('');
   const attemptLearningAnnotations = useRef(new Map<string, AttemptLearningAnnotation>());
+  const attemptLaneAnnotations = useRef(new Map<string, AttemptLaneAnnotation>());
+  const [recentLanes, setRecentLanes] = useState<Array<HistoryItem['learningLane']>>([]);
+  const [plan, setPlan] = useState<LearningPlan>();
+  const [ruleCard, setRuleCard] = useState<RuleCard>();
+  const [ruleCardOpen, setRuleCardOpen] = useState(true);
 
   const [presentation, setPresentation] = useState(0);
 
@@ -76,10 +86,24 @@ export function InfiniteTrainingTable({ scenarioBank, history, onRecord, onExit,
     appendReliabilityEvent(localStorage, { schemaVersion: 1, timestamp: Date.now(), operation: 'generator-pool', outcome: pool.length ? 'success' : 'unknown', reasonCode: pool.length ? undefined : 'truth-gate-empty', dimension: pokerBenchState, value: pool.length });
   }, [pool.length, pokerBenchState]);
 
-  function choose(ids: string[], families: string[]) {
+  function choose(ids: string[], families: string[], lanes: Array<HistoryItem['learningLane']> = recentLanes) {
     const started = performance.now();
-    const next = selectNextInfiniteCandidate(pool, history, ids, families);
-    appendReliabilityEvent(localStorage, { schemaVersion: 1, timestamp: Date.now(), operation: 'candidate-select', outcome: next ? 'success' : 'unknown', reasonCode: next ? undefined : 'empty-pool', durationMs: performance.now() - started, dimension: next ? `${next.street.toLowerCase()}:${next.actionClass}` : 'none' });
+    // Learning lanes first (blocked acquisition, concept review, live-hand drills); otherwise
+    // the ordinary adaptive selector.
+    const planned = planNextLearningStep({
+      pool,
+      history,
+      recentCandidateIds: ids,
+      recentLanes: lanes,
+      liveTargets: liveHandTargets(loadLiveHands(), history, track === 'tournament' ? 'tournament' : 'cash'),
+    });
+    const next = planned?.candidate ?? selectNextInfiniteCandidate(pool, history, ids, families);
+    setPlan(planned);
+    const conceptId = next ? candidateConceptId(next) : undefined;
+    const card = conceptId && conceptProgress(history, conceptId).stage === 'new' ? ruleCardForConcept(conceptId) : undefined;
+    setRuleCard(card);
+    setRuleCardOpen(true);
+    appendReliabilityEvent(localStorage, { schemaVersion: 1, timestamp: Date.now(), operation: 'candidate-select', outcome: next ? 'success' : 'unknown', reasonCode: next ? planned?.lane : 'empty-pool', durationMs: performance.now() - started, dimension: next ? `${next.street.toLowerCase()}:${next.actionClass}` : 'none' });
     return next;
   }
 
@@ -87,6 +111,38 @@ export function InfiniteTrainingTable({ scenarioBank, history, onRecord, onExit,
     if (candidate || !pool.length) return;
     setCandidate(choose(recentCandidateIds, recentFamilyIds));
   }, [candidate, pool, history, recentCandidateIds, recentFamilyIds]);
+
+  function laneAnnotation(item: HistoryItem): AttemptLaneAnnotation {
+    const cached = item.attemptId ? attemptLaneAnnotations.current.get(item.attemptId) : undefined;
+    if (cached) return cached;
+    const annotation: AttemptLaneAnnotation = {
+      conceptId: candidate ? candidateConceptId(candidate) : undefined,
+      learningLane: plan?.candidate.id === candidate?.id ? plan?.lane : undefined,
+      liveHandId: plan?.candidate.id === candidate?.id ? plan?.liveHandId : undefined,
+    };
+    // A concept review settles the covered key with the schedule that key itself would earn.
+    const covered = plan?.candidate.id === candidate?.id ? plan?.covers : undefined;
+    if (covered) {
+      const now = item.timestamp;
+      const schedule = applyFluencyToSchedule(
+        getReviewSchedule(item.correct === false ? 0 : item.score, covered, undefined, now),
+        { correct: item.correct ?? item.score >= 8, durationMs: item.durationMs, street: item.street },
+        covered,
+        now,
+      );
+      annotation.reviewCoversMasteryKey = getHistoryMasteryKey(covered);
+      annotation.coveredNextReviewAt = schedule.nextReviewAt;
+      annotation.coveredReviewIntervalDays = schedule.reviewIntervalDays;
+    }
+    if (item.attemptId) {
+      attemptLaneAnnotations.current.set(item.attemptId, annotation);
+      if (attemptLaneAnnotations.current.size > 256) {
+        const oldest = attemptLaneAnnotations.current.keys().next().value as string | undefined;
+        if (oldest) attemptLaneAnnotations.current.delete(oldest);
+      }
+    }
+    return annotation;
+  }
 
   function record(item: HistoryItem) {
     const priorPersisted = item.attemptId ? history.find(existing => existing.attemptId === item.attemptId) : undefined;
@@ -112,6 +168,7 @@ export function InfiniteTrainingTable({ scenarioBank, history, onRecord, onExit,
     let annotated: HistoryItem = {
       ...item,
       ...stableAnnotation,
+      ...laneAnnotation(item),
     };
     if (candidate?.kind === 'scenario' && item.stepId) {
       const step = candidate.scenario.steps.find(candidateStep => candidateStep.id === item.stepId);
@@ -146,20 +203,24 @@ export function InfiniteTrainingTable({ scenarioBank, history, onRecord, onExit,
     if (!candidate) return;
     const nextIds = [...recentCandidateIds, candidate.id].slice(-64);
     const nextFamilies = [...recentFamilyIds, candidate.familyId].slice(-12);
+    const nextLanes = [...recentLanes, plan?.candidate.id === candidate.id ? plan.lane : undefined].slice(-64);
     setPresentation(value => value + 1);
     setRecentCandidateIds(nextIds);
     setRecentFamilyIds(nextFamilies);
+    setRecentLanes(nextLanes);
     if (targetedQueue.length) {
       const [next, ...rest] = targetedQueue;
       setTargetedQueue(rest);
       setTargetedActive(true);
       setTargetedReason(targetedReviewReason(next, candidate));
+      setPlan(undefined);
+      setRuleCard(undefined);
       setCandidate(next);
       return;
     }
     setTargetedActive(false);
     setTargetedReason('');
-    setCandidate(choose(nextIds, nextFamilies));
+    setCandidate(choose(nextIds, nextFamilies, nextLanes));
   }
 
   if (!candidate) {
@@ -191,6 +252,13 @@ export function InfiniteTrainingTable({ scenarioBank, history, onRecord, onExit,
         <span className="flex items-center gap-1"><Database className="h-3.5 w-3.5" />PB {pokerBenchState === 'ready' ? summary.bySource.pokerbench.toLocaleString() : pokerBenchState}</span>
       </div>
     </section>
+    {plan && plan.candidate.id === candidate.id && <p data-testid="learning-lane" data-lane={plan.lane} className="mx-auto flex max-w-5xl items-center gap-2 px-2 text-xs text-cyan-200"><Layers className="h-3.5 w-3.5" />{plan.reason}</p>}
+    {ruleCard && ruleCardOpen && <section data-testid="concept-rule-card" className="mx-auto max-w-5xl rounded-2xl border border-amber-500/25 bg-amber-500/6 p-4">
+      <div className="flex items-start justify-between gap-3"><div className="flex items-center gap-2 text-xs font-semibold text-amber-200"><BookOpen className="h-4 w-4" />新概念 · 30 秒規則卡 · {ruleCard.title}</div><button type="button" onClick={() => setRuleCardOpen(false)} className="text-xs text-slate-500 hover:text-slate-300">收起</button></div>
+      <p className="mt-2 text-sm leading-6 text-slate-100">{ruleCard.rule}</p>
+      <p className="mt-1 text-xs text-amber-200/80">判斷線索：{ruleCard.cue}</p>
+      <p className="mt-2 text-[11px] text-slate-500">通用學習原則，不是本題答案；接下來會連續練幾手同概念的牌，連對 4 手後再混入其他題目。</p>
+    </section>}
     {candidate.kind === 'solver' && <p className="mx-auto max-w-5xl px-2 text-xs leading-5 text-slate-400">PokerBench：6-Max、起始 100BB 現金桌基準。此筆資料未提供抽水與當前剩餘有效籌碼；僅核對資料集動作標籤，不代表你的牌局設定下的完整 solver 解。</p>}
 
     {candidate.kind === 'scenario'

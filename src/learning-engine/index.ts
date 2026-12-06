@@ -131,6 +131,15 @@ export function currentDueReviews(history: HistoryItem[], now = Date.now()): His
     const previous = latest.get(key);
     if (!previous || previous.timestamp < item.timestamp) latest.set(key, item);
   }
+  // A concept review answers a due key with a *different* hand of the same concept. When it is
+  // newer than the key's own latest attempt, the covered schedule replaces the stale one.
+  for (const item of practice) {
+    const key = item.reviewCoversMasteryKey;
+    if (!key || typeof item.coveredNextReviewAt !== 'number') continue;
+    const covered = latest.get(key);
+    if (!covered || covered.timestamp >= item.timestamp) continue;
+    latest.set(key, { ...covered, timestamp: item.timestamp, nextReviewAt: item.coveredNextReviewAt, reviewIntervalDays: item.coveredReviewIntervalDays });
+  }
   return [...latest.values()].filter(item => isDue(item, now));
 }
 

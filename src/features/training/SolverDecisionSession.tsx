@@ -7,6 +7,8 @@ import { getDifficultyWeight, isDelayedReview, makeMasteryKey } from '../../lear
 import { historyDecisionFamilyId } from '../../learning-engine/contextIdentity';
 import { solverDecisionFamilyId } from '../../learning-engine/semanticPairs';
 import { solverCorpusRole, solverCurriculum } from '../../learning-engine/solverCurriculum';
+import { applyFluencyToSchedule } from '../../learning-engine/efficientLearning';
+import { solverConceptTag } from '../../learning-engine/solverConcepts';
 import { fingerprintPokerBenchRow } from '../../solver-data/contextFingerprint';
 import { canonicalHolding, decisionsMatch, normalizeDecision, parsePokerDecision, pokerBenchDecisionGrade, pokerBenchHistoryMatchesRow, pokerBenchVisibleBoard, POKERBENCH_FILES, POKERBENCH_SOURCE, PokerBenchRow } from '../../solver-data/pokerbench';
 import { analyzeHandMath, evaluateHandStrength } from '../../utils/handMath';
@@ -214,7 +216,12 @@ export function SolverDecisionSession({ rows, history, onRecord, onExit, onCompl
       curriculumLevel: curriculum.level,
       questionLabel: `資料集主動作練習 · ${prettySolverCards(row.holding)}`,
       notes: `${POKERBENCH_SOURCE.label}. ${reviewOnly ? 'Previously exposed reserved-row review; not new assessment evidence.' : 'Training partition only; optimal action comes from the pinned dataset.'} Missing per-action EV/mixed frequency is intentionally not fabricated.`,
-      ...getReviewSchedule(isCorrect ? 10 : 0, previous, undefined, now),
+      ...applyFluencyToSchedule(
+        getReviewSchedule(isCorrect ? 10 : 0, previous, undefined, now),
+        { correct: isCorrect, durationMs: now - startedAt.current, street: split === 'preflop' ? 'Preflop' : row.evaluationAt },
+        previous,
+        now,
+      ),
     };
     submittedItem.current = item;
     setChoice(move);
@@ -244,6 +251,7 @@ export function SolverDecisionSession({ rows, history, onRecord, onExit, onCompl
   const preflopLine = row.split === 'preflop' ? humanizeSolverPreflopLine(row.prevLine) : humanizeSolverPreflopLine(row.preflopAction);
   const postflopLine = row.split === 'postflop' ? humanizeSolverPostflopLine(row.postflopAction) : '';
   const combo = canonicalHolding(row.holding);
+  const concept = solverConceptTag(row);
 
   return <div className="mx-auto max-w-5xl space-y-5 text-slate-100" data-testid="solver-decision-session">
     <header className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4"><div className="flex items-center gap-3"><button onClick={onExit} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-slate-400 hover:bg-slate-800"><ArrowLeft className="h-4 w-4" />離開</button><div className="flex-1"><div className="flex justify-between text-sm"><b>{title}</b><span className="font-mono text-slate-500">{index + 1}/{rows.length}</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div className="h-full bg-emerald-400" style={{ width: `${progress}%` }} /></div></div></div></header>
@@ -261,6 +269,7 @@ export function SolverDecisionSession({ rows, history, onRecord, onExit, onCompl
       </div>
 
       <div className="mt-4 grid gap-2 text-sm text-slate-400 sm:grid-cols-3"><span>底池 {row.potSize} BB</span><span>{row.split === 'preflop' ? `牌局中剩餘 ${row.numPlayers} 人` : row.evaluationAt}</span><span>{row.split === 'postflop' ? `位置 ${row.heroPosition}` : `加注層級 ${row.numBets}`}</span></div>
+      <div data-testid="solver-concept-tag" className="mt-4 flex flex-wrap gap-2 text-[11px]">{concept.features.map(feature => <span key={feature} className="rounded-full border border-slate-700 bg-slate-950/40 px-2.5 py-1 text-slate-300">{feature}</span>)}</div>
       <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/35 p-4 text-sm leading-7 text-slate-300"><div><span className="text-slate-500">翻前：</span>{preflopLine}</div>{row.split === 'postflop' && <div className="mt-1"><span className="text-slate-500">翻後：</span>{postflopLine}</div>}</div>
       <div className="mt-5 grid gap-2 sm:grid-cols-2">{row.availableMoves.map(move => <button data-testid="solver-action" key={move} disabled={submitted} onClick={() => submit(move)} className={`rounded-xl border p-4 text-left text-sm font-semibold ${choice === move ? 'border-emerald-400/60 bg-emerald-500/12' : 'border-slate-700 bg-slate-950/35 hover:border-emerald-500/40'}`}>{humanizeSolverMove(move)}</button>)}</div>
     </section>
@@ -274,6 +283,14 @@ export function SolverDecisionSession({ rows, history, onRecord, onExit, onCompl
             <div className="mt-2 text-sm text-slate-300">你：<b>{humanizeSolverMove(choice || '')}</b><span className="mx-2 text-slate-600">→</span>資料集主動作：<b className="text-emerald-300">{humanizeSolverMove(row.correctDecision)}</b></div>
           </div>
 
+          <div data-testid="solver-concept-principles" className="rounded-xl border border-emerald-500/20 bg-emerald-500/6 p-4">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300">這類局面怎麼想 · {concept.label}</div>
+            <ul className="mt-2 space-y-1.5 text-sm leading-6 text-emerald-50/90">{concept.principles.map(line => <li key={line}>• {line}</li>)}</ul>
+            <p className="mt-2 text-[11px] text-slate-500">依可見資訊（位置、行動線、牌面結構）套用的通用思考框架，不是此筆資料的 solver 理由；資料只提供主動作標籤。{!correct && parsePokerDecision(choice || '').action.type === parsePokerDecision(row.correctDecision).action.type ? ' 你的動作方向與主動作相同，只差尺寸。' : ''}</p>
+          </div>
+
+          <details className="group space-y-4 rounded-xl border border-slate-800/70 bg-slate-950/20 p-3">
+          <summary className="cursor-pointer select-none text-xs font-semibold text-slate-400 group-open:mb-3">展開細節：資料邊界、牌力與每個選項</summary>
           <div className="rounded-xl border border-slate-800 bg-slate-950/35 p-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-amber-200"><Lightbulb className="h-4 w-4" />這筆 Solver 資料能證明什麼</div>
             <ul className="mt-2 space-y-2 text-sm leading-6 text-slate-300">{analysis.map(line => <li key={line}>• {line}</li>)}</ul>
@@ -314,6 +331,8 @@ export function SolverDecisionSession({ rows, history, onRecord, onExit, onCompl
               <Fact label="Rationale / EV / mixed frequency" value="資料未提供，因此不顯示假精度" />
             </div>
           </div>
+
+          </details>
 
           <AdvancedToolLinks context={submittedItem.current ? buildPokerBenchAnalysisContext(row, submittedItem.current) : null} />
 
