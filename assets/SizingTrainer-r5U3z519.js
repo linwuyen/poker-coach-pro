@@ -1,0 +1,1 @@
+import{j as i}from"./react-vendor-sXpfDjey.js";import{PokerBenchTrainer as o}from"./PokerBenchTrainer-CSTBESdZ.js";import"./index-Dr45SKEO.js";import"./icons-vendor-idm7dkhu.js";function p({onExit:r}){return i.jsx(o,{onExit:r,mode:"sizing"})}export{p as SizingTrainer};
