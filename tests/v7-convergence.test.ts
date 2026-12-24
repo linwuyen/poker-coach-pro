@@ -29,10 +29,20 @@ test('solver train and holdout split is stable at context-family level', () => {
 
 test('repair probability learns from repeated recovery instead of only fixed heuristics', () => {
   const improving: HistoryItem[] = [false, true, false, true].map((correct, index) => ({
-    scenarioId: 'repair', category: ['x'], score: correct ? 10 : 0, judgment: correct ? '正確' : '錯誤', timestamp: index * 1000, correct,
+    scenarioId: 'repair',
+    category: ['x'],
+    score: correct ? 10 : 0,
+    judgment: correct ? '正確' : '錯誤',
+    timestamp: index * 1000,
+    correct,
   }));
   const stuck: HistoryItem[] = [false, false, false, false].map((correct, index) => ({
-    scenarioId: 'stuck', category: ['x'], score: 0, judgment: '錯誤', timestamp: index * 1000, correct,
+    scenarioId: 'stuck',
+    category: ['x'],
+    score: 0,
+    judgment: '錯誤',
+    timestamp: index * 1000,
+    correct,
   }));
   assert.ok(improvementProbabilityFromHistory(improving) > improvementProbabilityFromHistory(stuck));
 });

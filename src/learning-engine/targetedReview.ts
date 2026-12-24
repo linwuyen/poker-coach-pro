@@ -51,7 +51,9 @@ export function targetedReviewReason(candidate: InfiniteHandCandidate, failed: I
     candidate.street === failed.street ? failed.street : undefined,
     candidate.position === failed.position ? failed.position : undefined,
     candidate.actionClass === failed.actionClass ? failed.actionClass : undefined,
-    candidate.stackBand !== 'unknown' && candidate.stackBand === failed.stackBand ? `${failed.stackBand}BB band` : undefined,
+    candidate.stackBand !== 'unknown' && candidate.stackBand === failed.stackBand
+      ? `${failed.stackBand}BB band`
+      : undefined,
   ].filter(Boolean);
   return matches.join(' · ') || 'structural review';
 }

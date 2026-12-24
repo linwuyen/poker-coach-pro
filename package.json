@@ -17,7 +17,7 @@
     "readme:stats": "tsx scripts/readme-stats.ts",
     "readme:check": "tsx scripts/readme-stats.ts --check",
     "test": "tsx --test tests/*.test.ts",
-    "check": "npm run lint && npm run validate && npm run audit:truth && npm run audit:surface && npm run audit:reachability && npm run benchmark:selector && npm run readme:check && npm test",
+    "check": "npm run lint && npm run format:check && npm run validate && npm run audit:truth && npm run audit:surface && npm run audit:reachability && npm run benchmark:selector && npm run readme:check && npm test",
     "audit": "npm audit --audit-level=high",
     "build:web": "npm run validate && vite build",
     "check:bundle": "node scripts/check-bundle-budget.mjs",
@@ -26,7 +26,9 @@
     "e2e:runtime": "node scripts/e2e-runtime-context.mjs",
     "start": "vite preview --port 3000",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\" \"scripts/**/*.{ts,mjs}\" \"*.{ts,json}\" \"public/sw.js\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\" \"scripts/**/*.{ts,mjs}\" \"*.{ts,json}\" \"public/sw.js\""
   },
   "dependencies": {
     "lucide-react": "^0.546.0",
@@ -39,6 +41,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.0.4",
+    "prettier": "^3.10.3",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",

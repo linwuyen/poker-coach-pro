@@ -21,7 +21,10 @@ export interface SituationLeak {
 }
 
 const stackLabel: Record<StackBand, string> = {
-  '10-20': '10–20BB', '20-40': '20–40BB', '40-100': '40–100BB', '100+': '100BB+',
+  '10-20': '10–20BB',
+  '20-40': '20–40BB',
+  '40-100': '40–100BB',
+  '100+': '100BB+',
 };
 
 function normalizePosition(position?: string): string | null {
@@ -38,11 +41,20 @@ export function inferScenarioSituationNodes(scenario: Scenario): SituationNode[]
   const text = `${scenario.title} ${scenario.preAction} ${(scenario.category || []).join(' ')} ${scenario.steps.map(step => `${step.description} ${step.potOdds || ''}`).join(' ')}`;
   const nodes: SituationNode[] = [];
   const format = scenario.type === 'Tournament' ? 'tournament' : 'cash';
-  nodes.push({ id: `situation.format.${format}`, label: format === 'tournament' ? 'Tournament' : 'Cash', axis: 'format' });
+  nodes.push({
+    id: `situation.format.${format}`,
+    label: format === 'tournament' ? 'Tournament' : 'Cash',
+    axis: 'format',
+  });
   const stack = getStackBand(scenario.userBB);
   nodes.push({ id: `situation.stack.${stack}`, label: stackLabel[stack], axis: 'stack' });
   const position = normalizePosition(scenario.position);
-  if (position) nodes.push({ id: `situation.position.${position.toLowerCase().replace('+', 'p')}`, label: position, axis: 'position' });
+  if (position)
+    nodes.push({
+      id: `situation.position.${position.toLowerCase().replace('+', 'p')}`,
+      label: position,
+      axis: 'position',
+    });
   scenario.steps.forEach(step => nodes.push(streetNode(step.street)));
 
   if (/4-?bet/i.test(text)) nodes.push({ id: 'situation.pot.4bet', label: '4-Bet Pot', axis: 'pot' });
@@ -50,14 +62,20 @@ export function inferScenarioSituationNodes(scenario: Scenario): SituationNode[]
   else if (/多人|multiway/i.test(text)) nodes.push({ id: 'situation.pot.multiway', label: 'Multiway', axis: 'pot' });
   else nodes.push({ id: 'situation.pot.srp', label: 'Single-Raised Pot', axis: 'pot' });
 
-  if (/overbet|超額下注|150%|125%/i.test(text)) nodes.push({ id: 'situation.size.overbet', label: 'Overbet', axis: 'size' });
+  if (/overbet|超額下注|150%|125%/i.test(text))
+    nodes.push({ id: 'situation.size.overbet', label: 'Overbet', axis: 'size' });
   else if (/75%|大注|big bet/i.test(text)) nodes.push({ id: 'situation.size.large', label: 'Large Bet', axis: 'size' });
-  else if (/50%|半池|half pot/i.test(text)) nodes.push({ id: 'situation.size.medium', label: 'Medium Bet', axis: 'size' });
-  else if (/33%|25%|小注|small bet/i.test(text)) nodes.push({ id: 'situation.size.small', label: 'Small Bet', axis: 'size' });
+  else if (/50%|半池|half pot/i.test(text))
+    nodes.push({ id: 'situation.size.medium', label: 'Medium Bet', axis: 'size' });
+  else if (/33%|25%|小注|small bet/i.test(text))
+    nodes.push({ id: 'situation.size.small', label: 'Small Bet', axis: 'size' });
 
-  if (/同花|flush|♥|♠|♦|♣/i.test(text)) nodes.push({ id: 'situation.texture.flush-relevant', label: 'Flush-Relevant', axis: 'texture' });
-  if (/順子|straight|connected|連張/i.test(text)) nodes.push({ id: 'situation.texture.connected', label: 'Connected', axis: 'texture' });
-  if (/paired|成對|對子面/i.test(text)) nodes.push({ id: 'situation.texture.paired', label: 'Paired Board', axis: 'texture' });
+  if (/同花|flush|♥|♠|♦|♣/i.test(text))
+    nodes.push({ id: 'situation.texture.flush-relevant', label: 'Flush-Relevant', axis: 'texture' });
+  if (/順子|straight|connected|連張/i.test(text))
+    nodes.push({ id: 'situation.texture.connected', label: 'Connected', axis: 'texture' });
+  if (/paired|成對|對子面/i.test(text))
+    nodes.push({ id: 'situation.texture.paired', label: 'Paired Board', axis: 'texture' });
   (scenario.situationIds || []).forEach(id => nodes.push({ id, label: id, axis: 'pot' }));
   return [...new Map(nodes.map(node => [node.id, node])).values()];
 }
@@ -83,31 +101,46 @@ const labelFromId = (id: string) => id.split('.').slice(2).join(' · ').replace(
 
 export function calculateSituationLeaks(history: HistoryItem[]): SituationLeak[] {
   const groups = new Map<string, HistoryItem[]>();
-  history.filter(item => item.trainingType !== 'custom').forEach(item => {
-    inferSituationIdsFromHistory(item).forEach(id => groups.set(id, [...(groups.get(id) || []), item]));
-  });
-  return [...groups.entries()].map(([situationId, attempts]) => {
-    const losses = attempts
-      .filter(item => item.utilityUnit === 'bb' || (!item.utilityUnit && !item.category.includes('MTT')))
-      .map(effectiveEvLoss)
-      .filter((value): value is number => typeof value === 'number');
-    const performances = attempts.map(item => {
-      const loss = item.utilityUnit === 'bb' || (!item.utilityUnit && !item.category.includes('MTT')) ? effectiveEvLoss(item) : undefined;
-      return typeof loss === 'number' ? evRegretScore(loss) : (item.correct ?? item.score >= 8) ? 100 : item.score * 10;
+  history
+    .filter(item => item.trainingType !== 'custom')
+    .forEach(item => {
+      inferSituationIdsFromHistory(item).forEach(id => groups.set(id, [...(groups.get(id) || []), item]));
     });
-    const totalEvLossBB = losses.reduce((sum, value) => sum + value, 0);
-    const contextFamilies = new Set(attempts.map(item => historyContextFamilyId(item) || `scenario:${item.scenarioId}`)).size;
-    const days = new Set(attempts.map(item => new Date(item.timestamp).toISOString().slice(0, 10))).size;
-    const effectiveSamples = Math.min(attempts.length, contextFamilies * 1.5 + days * 0.5);
-    return {
-      situationId,
-      label: labelFromId(situationId),
-      attempts: attempts.length,
-      contextFamilies,
-      sampleConfidence: Math.round((1 - Math.exp(-effectiveSamples / 6)) * 100),
-      score: performances.length ? Math.round(performances.reduce((sum, value) => sum + value, 0) / performances.length) : 0,
-      averageEvLossBB: losses.length ? totalEvLossBB / losses.length : 0,
-      totalEvLossBB,
-    };
-  }).sort((a, b) => b.totalEvLossBB - a.totalEvLossBB || a.score - b.score || b.sampleConfidence - a.sampleConfidence);
+  return [...groups.entries()]
+    .map(([situationId, attempts]) => {
+      const losses = attempts
+        .filter(item => item.utilityUnit === 'bb' || (!item.utilityUnit && !item.category.includes('MTT')))
+        .map(effectiveEvLoss)
+        .filter((value): value is number => typeof value === 'number');
+      const performances = attempts.map(item => {
+        const loss =
+          item.utilityUnit === 'bb' || (!item.utilityUnit && !item.category.includes('MTT'))
+            ? effectiveEvLoss(item)
+            : undefined;
+        return typeof loss === 'number'
+          ? evRegretScore(loss)
+          : (item.correct ?? item.score >= 8)
+            ? 100
+            : item.score * 10;
+      });
+      const totalEvLossBB = losses.reduce((sum, value) => sum + value, 0);
+      const contextFamilies = new Set(
+        attempts.map(item => historyContextFamilyId(item) || `scenario:${item.scenarioId}`),
+      ).size;
+      const days = new Set(attempts.map(item => new Date(item.timestamp).toISOString().slice(0, 10))).size;
+      const effectiveSamples = Math.min(attempts.length, contextFamilies * 1.5 + days * 0.5);
+      return {
+        situationId,
+        label: labelFromId(situationId),
+        attempts: attempts.length,
+        contextFamilies,
+        sampleConfidence: Math.round((1 - Math.exp(-effectiveSamples / 6)) * 100),
+        score: performances.length
+          ? Math.round(performances.reduce((sum, value) => sum + value, 0) / performances.length)
+          : 0,
+        averageEvLossBB: losses.length ? totalEvLossBB / losses.length : 0,
+        totalEvLossBB,
+      };
+    })
+    .sort((a, b) => b.totalEvLossBB - a.totalEvLossBB || a.score - b.score || b.sampleConfidence - a.sampleConfidence);
 }

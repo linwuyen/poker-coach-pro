@@ -16,7 +16,8 @@ function compareCard(a: string, b: string): number {
 }
 
 export function canonicalHoleCombo(cards: string[]): string {
-  if (!Array.isArray(cards) || cards.length !== 2) throw new Error('Exact postflop truth requires exactly two Hero cards.');
+  if (!Array.isArray(cards) || cards.length !== 2)
+    throw new Error('Exact postflop truth requires exactly two Hero cards.');
   const normalized = cards.map(assertCard);
   if (new Set(normalized).size !== 2) throw new Error('Hero cards must be unique.');
   return normalized.sort(compareCard).join('');
@@ -61,9 +62,23 @@ export function canonicalPostflopContext(context: PostflopTruthContext): Postflo
 export function postflopContextKey(context: PostflopTruthContext): string {
   const c = canonicalPostflopContext(context);
   return JSON.stringify([
-    c.format, c.tableSize, c.street, c.heroPosition, c.villainPosition, c.playersInHand,
-    c.effectiveStackBB, c.potBB, c.spr, c.toCallBB, c.board, c.preflopLine, c.streetLine,
-    c.lastAggressorPosition || '-', c.rakePercent ?? '-', c.rakeCapBB ?? '-', c.forcedBetKey || '-',
+    c.format,
+    c.tableSize,
+    c.street,
+    c.heroPosition,
+    c.villainPosition,
+    c.playersInHand,
+    c.effectiveStackBB,
+    c.potBB,
+    c.spr,
+    c.toCallBB,
+    c.board,
+    c.preflopLine,
+    c.streetLine,
+    c.lastAggressorPosition || '-',
+    c.rakePercent ?? '-',
+    c.rakeCapBB ?? '-',
+    c.forcedBetKey || '-',
   ]);
 }
 
@@ -77,15 +92,26 @@ function sameLine(a: PostflopLineAction[], b: PostflopLineAction[]): boolean {
 }
 
 function sameBoard(a: string[], b: string[]): boolean {
-  try { return JSON.stringify(canonicalBoard(a)) === JSON.stringify(canonicalBoard(b)); } catch { return false; }
+  try {
+    return JSON.stringify(canonicalBoard(a)) === JSON.stringify(canonicalBoard(b));
+  } catch {
+    return false;
+  }
 }
 
 /** Exact-only automated lookup. Zero or multiple matching verified nodes both resolve to Unknown. */
-export function findExactVerifiedPostflopNode(nodes: PostflopTruthNode[], query: PostflopTruthQuery): PostflopTruthNode | undefined {
+export function findExactVerifiedPostflopNode(
+  nodes: PostflopTruthNode[],
+  query: PostflopTruthQuery,
+): PostflopTruthNode | undefined {
   if (!query.heroCards || !query.board || !query.preflopLine || !query.streetLine) return undefined;
   const { board, preflopLine, streetLine } = query;
   let combo: string;
-  try { combo = canonicalHoleCombo(query.heroCards); } catch { return undefined; }
+  try {
+    combo = canonicalHoleCombo(query.heroCards);
+  } catch {
+    return undefined;
+  }
   const matches = nodes.filter(node => {
     if (node.source.trustTier !== 'verified-solver') return false;
     const c = node.context;
@@ -99,7 +125,8 @@ export function findExactVerifiedPostflopNode(nodes: PostflopTruthNode[], query:
     if (!sameBoard(c.board, board)) return false;
     if (!sameLine(c.preflopLine, preflopLine) || !sameLine(c.streetLine, streetLine)) return false;
     if (query.lastAggressorPosition !== c.lastAggressorPosition) return false;
-    if (!sameNumber(c.rakePercent, query.rakePercent, 0.1) || !sameNumber(c.rakeCapBB, query.rakeCapBB, 0.1)) return false;
+    if (!sameNumber(c.rakePercent, query.rakePercent, 0.1) || !sameNumber(c.rakeCapBB, query.rakeCapBB, 0.1))
+      return false;
     if ((query.forcedBetKey || undefined) !== (c.forcedBetKey || undefined)) return false;
     return Boolean(node.strategyByCombo[combo]);
   });
@@ -108,5 +135,7 @@ export function findExactVerifiedPostflopNode(nodes: PostflopTruthNode[], query:
 
 export function normalizePosition(value: string | undefined): Position | undefined {
   const normalized = value?.toLowerCase();
-  return normalized && ['utg','utg1','utg2','mp','hj','co','btn','sb','bb'].includes(normalized) ? normalized as Position : undefined;
+  return normalized && ['utg', 'utg1', 'utg2', 'mp', 'hj', 'co', 'btn', 'sb', 'bb'].includes(normalized)
+    ? (normalized as Position)
+    : undefined;
 }

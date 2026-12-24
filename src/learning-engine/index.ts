@@ -57,11 +57,13 @@ export function makeMasteryKey(scenarioId: string, stepId?: string): string {
   return `${canonicalDecisionFamilyId(scenarioId)}::${stepId || 'root'}`;
 }
 
-export function getHistoryMasteryKey(item: Pick<HistoryItem, 'scenarioId' | 'decisionFamilyId' | 'stepId' | 'masteryKey'>): string {
+export function getHistoryMasteryKey(
+  item: Pick<HistoryItem, 'scenarioId' | 'decisionFamilyId' | 'stepId' | 'masteryKey'>,
+): string {
   if (item.masteryKey) {
     const separator = item.masteryKey.indexOf('::');
     const prefix = separator >= 0 ? item.masteryKey.slice(0, separator) : item.masteryKey;
-    const suffix = separator >= 0 ? item.masteryKey.slice(separator + 2) : (item.stepId || 'root');
+    const suffix = separator >= 0 ? item.masteryKey.slice(separator + 2) : item.stepId || 'root';
     const family = item.decisionFamilyId || canonicalDecisionFamilyId(prefix);
     return `${canonicalDecisionFamilyId(family)}::${suffix || 'root'}`;
   }
@@ -106,10 +108,17 @@ export function latestByScenario(history: HistoryItem[]): Map<string, HistoryIte
 
 /** One schedule per decision; old attempts never remain independently overdue. */
 export function currentDueReviews(history: HistoryItem[], now = Date.now()): HistoryItem[] {
-  const practice = history.filter(item => item.trainingType !== 'custom' && !item.examMode && item.trainingType !== 'benchmark' && item.trainingType !== 'solver-benchmark');
+  const practice = history.filter(
+    item =>
+      item.trainingType !== 'custom' &&
+      !item.examMode &&
+      item.trainingType !== 'benchmark' &&
+      item.trainingType !== 'solver-benchmark',
+  );
   // Dataset rows remain the same question when a corrected context changes its
   // fingerprint/mastery key. Old corpus records implicitly used PokerBench.
-  const datasetBase = (item: HistoryItem) => JSON.stringify([item.truthSourceId || 'pokerbench-aaai2025', item.datasetRowId]);
+  const datasetBase = (item: HistoryItem) =>
+    JSON.stringify([item.truthSourceId || 'pokerbench-aaai2025', item.datasetRowId]);
   const knownSplits = new Map<string, Set<string>>();
   for (const item of practice) {
     if (!item.datasetRowId || !item.datasetSplit) continue;
@@ -138,7 +147,12 @@ export function currentDueReviews(history: HistoryItem[], now = Date.now()): His
     if (!key || typeof item.coveredNextReviewAt !== 'number') continue;
     const covered = latest.get(key);
     if (!covered || covered.timestamp >= item.timestamp) continue;
-    latest.set(key, { ...covered, timestamp: item.timestamp, nextReviewAt: item.coveredNextReviewAt, reviewIntervalDays: item.coveredReviewIntervalDays });
+    latest.set(key, {
+      ...covered,
+      timestamp: item.timestamp,
+      nextReviewAt: item.coveredNextReviewAt,
+      reviewIntervalDays: item.coveredReviewIntervalDays,
+    });
   }
   return [...latest.values()].filter(item => isDue(item, now));
 }
@@ -152,61 +166,74 @@ export function calculateMastery(history: HistoryItem[], now = Date.now()): Mast
     groups.set(key, group);
   });
 
-  return [...groups.entries()].map(([key, attempts]) => {
-    const ordered = [...attempts].sort((a, b) => a.timestamp - b.timestamp);
-    let weightedCorrect = 0;
-    let totalWeight = 0;
-    let calibrationTotal = 0;
-    let calibrationWeight = 0;
-    let delayedCorrect = 0;
-    let delayedTotal = 0;
+  return [...groups.entries()]
+    .map(([key, attempts]) => {
+      const ordered = [...attempts].sort((a, b) => a.timestamp - b.timestamp);
+      let weightedCorrect = 0;
+      let totalWeight = 0;
+      let calibrationTotal = 0;
+      let calibrationWeight = 0;
+      let delayedCorrect = 0;
+      let delayedTotal = 0;
 
-    ordered.forEach(item => {
-      const ageDays = Math.max(0, (now - item.timestamp) / DAY);
-      const recency = Math.exp(-ageDays / 45);
-      const difficulty = item.difficultyWeight || 1;
-      const delayedBoost = item.isDelayedReview ? 1.25 : 1;
-      const transferBoost = hasValidTransferEvidence(item) ? 1.2 : 1;
-      const weight = recency * difficulty * delayedBoost * transferBoost;
-      const correct = isHistoryCorrect(item) ? 1 : 0;
-      weightedCorrect += correct * weight;
-      totalWeight += weight;
-      if (item.confidence) {
-        calibrationTotal += (1 - Math.abs(CONFIDENCE_PROBABILITY[item.confidence] - correct)) * weight;
-        calibrationWeight += weight;
-      }
-      if (item.isDelayedReview) {
-        delayedCorrect += correct;
-        delayedTotal += 1;
-      }
-    });
+      ordered.forEach(item => {
+        const ageDays = Math.max(0, (now - item.timestamp) / DAY);
+        const recency = Math.exp(-ageDays / 45);
+        const difficulty = item.difficultyWeight || 1;
+        const delayedBoost = item.isDelayedReview ? 1.25 : 1;
+        const transferBoost = hasValidTransferEvidence(item) ? 1.2 : 1;
+        const weight = recency * difficulty * delayedBoost * transferBoost;
+        const correct = isHistoryCorrect(item) ? 1 : 0;
+        weightedCorrect += correct * weight;
+        totalWeight += weight;
+        if (item.confidence) {
+          calibrationTotal += (1 - Math.abs(CONFIDENCE_PROBABILITY[item.confidence] - correct)) * weight;
+          calibrationWeight += weight;
+        }
+        if (item.isDelayedReview) {
+          delayedCorrect += correct;
+          delayedTotal += 1;
+        }
+      });
 
-    const correctness = totalWeight ? weightedCorrect / totalWeight : 0;
-    const retention = delayedTotal ? delayedCorrect / delayedTotal : Math.min(0.7, correctness);
-    const calibration = calibrationWeight ? calibrationTotal / calibrationWeight : 0.6;
-    const recent = ordered.slice(-3);
-    const stability = recent.length ? recent.filter(isHistoryCorrect).length / recent.length : 0;
-    const difficultyAdjusted = Math.min(1, correctness * average(ordered.map(item => item.difficultyWeight || 1)));
-    const score = clamp01(correctness * 0.35 + retention * 0.25 + calibration * 0.15 + difficultyAdjusted * 0.15 + stability * 0.1);
-    const latest = ordered[ordered.length - 1];
-    const status: MasteryStatus = ordered.length < 2 ? 'new' : score >= 0.82 && delayedTotal >= 1 ? 'mastered' : isDue(latest, now) ? 'review' : 'learning';
-    const [scenarioId, rawStep] = key.split('::');
-    return {
-      key,
-      scenarioId,
-      stepId: rawStep === 'root' ? undefined : rawStep,
-      attempts: ordered.length,
-      delayedAttempts: delayedTotal,
-      score: Math.round(score * 100),
-      status,
-      nextReviewAt: latest.nextReviewAt,
-      lastAttemptAt: latest.timestamp,
-    };
-  }).sort((a, b) => a.score - b.score || b.attempts - a.attempts);
+      const correctness = totalWeight ? weightedCorrect / totalWeight : 0;
+      const retention = delayedTotal ? delayedCorrect / delayedTotal : Math.min(0.7, correctness);
+      const calibration = calibrationWeight ? calibrationTotal / calibrationWeight : 0.6;
+      const recent = ordered.slice(-3);
+      const stability = recent.length ? recent.filter(isHistoryCorrect).length / recent.length : 0;
+      const difficultyAdjusted = Math.min(1, correctness * average(ordered.map(item => item.difficultyWeight || 1)));
+      const score = clamp01(
+        correctness * 0.35 + retention * 0.25 + calibration * 0.15 + difficultyAdjusted * 0.15 + stability * 0.1,
+      );
+      const latest = ordered[ordered.length - 1];
+      const status: MasteryStatus =
+        ordered.length < 2
+          ? 'new'
+          : score >= 0.82 && delayedTotal >= 1
+            ? 'mastered'
+            : isDue(latest, now)
+              ? 'review'
+              : 'learning';
+      const [scenarioId, rawStep] = key.split('::');
+      return {
+        key,
+        scenarioId,
+        stepId: rawStep === 'root' ? undefined : rawStep,
+        attempts: ordered.length,
+        delayedAttempts: delayedTotal,
+        score: Math.round(score * 100),
+        status,
+        nextReviewAt: latest.nextReviewAt,
+        lastAttemptAt: latest.timestamp,
+      };
+    })
+    .sort((a, b) => a.score - b.score || b.attempts - a.attempts);
 }
 
 function effectiveSampleCount(items: HistoryItem[]): number {
-  const contexts = new Set(items.map(item => historyContextFamilyId(item) || `scenario:${historyDecisionFamilyId(item)}`)).size;
+  const contexts = new Set(
+    items.map(item => historyContextFamilyId(item) || `scenario:${historyDecisionFamilyId(item)}`),
+  ).size;
   const days = new Set(items.map(item => new Date(item.timestamp).toISOString().slice(0, 10))).size;
   const delayed = items.filter(item => item.isDelayedReview).length;
   const transfer = items.filter(hasValidTransferEvidence).length;
@@ -223,28 +250,32 @@ export function getWeaknessInsights(history: HistoryItem[], now = Date.now()): W
     });
   });
 
-  return [...groups.entries()].map(([key, items]) => {
-    const correct = items.filter(isHistoryCorrect).length;
-    const rawAccuracy = items.length ? correct / items.length : 0;
-    const adjustedAccuracy = (correct + 2) / (items.length + 4);
-    const sampleConfidence = 1 - Math.exp(-effectiveSampleCount(items) / 8);
-    const relevantMastery = calculateMastery(items, now);
-    const mastery = relevantMastery.length ? average(relevantMastery.map(item => item.score / 100)) : adjustedAccuracy;
-    const chronological = [...items].sort((a, b) => a.timestamp - b.timestamp);
-    const recent = chronological.slice(-5);
-    const earlier = chronological.slice(-10, -5);
-    const recentRate = recent.length ? recent.filter(isHistoryCorrect).length / recent.length : rawAccuracy;
-    const earlierRate = earlier.length ? earlier.filter(isHistoryCorrect).length / earlier.length : rawAccuracy;
-    return {
-      key,
-      total: items.length,
-      rawAccuracy: Math.round(rawAccuracy * 100),
-      adjustedAccuracy: Math.round(adjustedAccuracy * 100),
-      mastery: Math.round(mastery * 100),
-      sampleConfidence: Math.round(sampleConfidence * 100),
-      recentTrend: Math.round((recentRate - earlierRate) * 100),
-    };
-  }).sort((a, b) => a.mastery - b.mastery || b.sampleConfidence - a.sampleConfidence || b.total - a.total);
+  return [...groups.entries()]
+    .map(([key, items]) => {
+      const correct = items.filter(isHistoryCorrect).length;
+      const rawAccuracy = items.length ? correct / items.length : 0;
+      const adjustedAccuracy = (correct + 2) / (items.length + 4);
+      const sampleConfidence = 1 - Math.exp(-effectiveSampleCount(items) / 8);
+      const relevantMastery = calculateMastery(items, now);
+      const mastery = relevantMastery.length
+        ? average(relevantMastery.map(item => item.score / 100))
+        : adjustedAccuracy;
+      const chronological = [...items].sort((a, b) => a.timestamp - b.timestamp);
+      const recent = chronological.slice(-5);
+      const earlier = chronological.slice(-10, -5);
+      const recentRate = recent.length ? recent.filter(isHistoryCorrect).length / recent.length : rawAccuracy;
+      const earlierRate = earlier.length ? earlier.filter(isHistoryCorrect).length / earlier.length : rawAccuracy;
+      return {
+        key,
+        total: items.length,
+        rawAccuracy: Math.round(rawAccuracy * 100),
+        adjustedAccuracy: Math.round(adjustedAccuracy * 100),
+        mastery: Math.round(mastery * 100),
+        sampleConfidence: Math.round(sampleConfidence * 100),
+        recentTrend: Math.round((recentRate - earlierRate) * 100),
+      };
+    })
+    .sort((a, b) => a.mastery - b.mastery || b.sampleConfidence - a.sampleConfidence || b.total - a.total);
 }
 
 export function getLearningMetrics(history: HistoryItem[]): LearningMetrics {
@@ -252,13 +283,19 @@ export function getLearningMetrics(history: HistoryItem[]): LearningMetrics {
   const unseen = items.filter(item => item.isUnseen);
   const delayed = items.filter(item => item.isDelayedReview);
   const calibrated = items.filter(item => item.confidence);
-  const evItems = items.filter(item => typeof item.evLossBB === 'number' && (item.utilityUnit === 'bb' || (!item.utilityUnit && !item.category.includes('MTT'))));
+  const evItems = items.filter(
+    item =>
+      typeof item.evLossBB === 'number' &&
+      (item.utilityUnit === 'bb' || (!item.utilityUnit && !item.category.includes('MTT'))),
+  );
   const explicitTransfer = transferBenchmarkReport(items);
-  const explicitAttempts = explicitTransfer.near.attempts + explicitTransfer.context.attempts + explicitTransfer.structural.attempts;
+  const explicitAttempts =
+    explicitTransfer.near.attempts + explicitTransfer.context.attempts + explicitTransfer.structural.attempts;
 
   let transferScore = 0;
   if (explicitAttempts) {
-    const correct = explicitTransfer.near.correct + explicitTransfer.context.correct + explicitTransfer.structural.correct;
+    const correct =
+      explicitTransfer.near.correct + explicitTransfer.context.correct + explicitTransfer.structural.correct;
     transferScore = correct / explicitAttempts;
   }
 
@@ -268,10 +305,16 @@ export function getLearningMetrics(history: HistoryItem[]): LearningMetrics {
     totalDecisions: items.length,
     unseenAccuracy: percent(unseen),
     delayedRetention: percent(delayed),
-    confidenceCalibration: calibrated.length ? Math.round(average(calibrated.map(item => {
-      const probability = CONFIDENCE_PROBABILITY[item.confidence as ConfidenceLevel];
-      return 1 - Math.abs(probability - (isHistoryCorrect(item) ? 1 : 0));
-    })) * 100) : 0,
+    confidenceCalibration: calibrated.length
+      ? Math.round(
+          average(
+            calibrated.map(item => {
+              const probability = CONFIDENCE_PROBABILITY[item.confidence as ConfidenceLevel];
+              return 1 - Math.abs(probability - (isHistoryCorrect(item) ? 1 : 0));
+            }),
+          ) * 100,
+        )
+      : 0,
     averageEvLossBB: evItems.length ? round(average(evItems.map(item => item.evLossBB || 0)), 3) : 0,
     transferScore: Math.round(transferScore * 100),
     masteredNodes: calculateSkillMastery(items).filter(item => item.status === 'mastered').length,
@@ -322,7 +365,7 @@ function isLearningAttempt(item: HistoryItem): boolean {
 }
 
 function percent(items: HistoryItem[]): number {
-  return items.length ? Math.round(items.filter(isHistoryCorrect).length / items.length * 100) : 0;
+  return items.length ? Math.round((items.filter(isHistoryCorrect).length / items.length) * 100) : 0;
 }
 
 function average(values: number[]): number {

@@ -6,7 +6,14 @@ import { pokerBenchExposureIdentity } from '../domain/trainingTrack';
 import { scenarioContextFamilyId } from './contextIdentity';
 import { solverDecisionFamilyId } from './semanticPairs';
 import { solverCorpusRole } from './solverCurriculum';
-import { normalizeDecision, parsePokerDecision, pokerBenchVisibleBoard, POKERBENCH_FILES, POKERBENCH_SOURCE, PokerBenchRow } from '../solver-data/pokerbench';
+import {
+  normalizeDecision,
+  parsePokerDecision,
+  pokerBenchVisibleBoard,
+  POKERBENCH_FILES,
+  POKERBENCH_SOURCE,
+  PokerBenchRow,
+} from '../solver-data/pokerbench';
 
 export type InfiniteHandSource = 'curated' | 'safe-variant' | 'pokerbench';
 export type InfiniteFormat = 'cash' | 'tournament' | 'solver';
@@ -63,7 +70,7 @@ export interface InfinitePoolSummary {
 export const SOURCE_TARGET: Record<InfiniteHandSource, number> = {
   curated: 0.45,
   'safe-variant': 0.35,
-  pokerbench: 0.20,
+  pokerbench: 0.2,
 };
 
 function fnv1a(value: string): string {
@@ -106,7 +113,9 @@ export function scenarioBestAction(scenario: Scenario, stepIndex = 0): string | 
   const feedbacks = Object.values(step.feedbacks).filter(Boolean);
   const best = [...new Set(feedbacks.map(feedback => feedback!.bestAction).filter(Boolean))];
   if (best.length !== 1) return undefined;
-  const bestFeedback = Object.values(step.feedbacks).find(feedback => feedback?.bestAction === best[0] && feedback.score >= 8);
+  const bestFeedback = Object.values(step.feedbacks).find(
+    feedback => feedback?.bestAction === best[0] && feedback.score >= 8,
+  );
   return bestFeedback ? best[0] : undefined;
 }
 
@@ -167,20 +176,29 @@ export function pokerBenchPresentationFingerprint(row: PokerBenchRow): string {
     moves: row.availableMoves.map(normalizeDecision).sort(),
     best: normalizeDecision(row.correctDecision),
   };
-  const shape = row.split === 'preflop'
-    ? { ...common, players: row.numPlayers, bets: row.numBets, line: row.prevLine }
-    : { ...common, street: row.evaluationAt, board: pokerBenchVisibleBoard(row), preflop: row.preflopAction, postflop: row.postflopAction, aggressor: row.aggressorPosition };
+  const shape =
+    row.split === 'preflop'
+      ? { ...common, players: row.numPlayers, bets: row.numBets, line: row.prevLine }
+      : {
+          ...common,
+          street: row.evaluationAt,
+          board: pokerBenchVisibleBoard(row),
+          preflop: row.preflopAction,
+          postflop: row.postflopAction,
+          aggressor: row.aggressorPosition,
+        };
   return `pokerbench-${fnv1a(JSON.stringify(shape))}`;
 }
 
 function scenarioCandidate(scenario: Scenario, source: 'curated' | 'safe-variant'): InfiniteScenarioCandidate {
   const firstStep = scenario.steps[0];
   const truthTier = scenarioTruthTier(scenario);
-  const truthLabel = truthTier === 'exact-math'
-    ? '已知條件的數學解'
-    : source === 'safe-variant'
-      ? '教學建議的花色變式'
-      : '教學建議（未經 solver 驗證）';
+  const truthLabel =
+    truthTier === 'exact-math'
+      ? '已知條件的數學解'
+      : source === 'safe-variant'
+        ? '教學建議的花色變式'
+        : '教學建議（未經 solver 驗證）';
   return {
     kind: 'scenario',
     id: `${source}:${scenario.id}`,
@@ -230,7 +248,11 @@ function isTrainingSafeVariant(scenario: Scenario, heldOutSources: Set<string>):
 }
 
 function duePokerBenchExposures(history: HistoryItem[], now: number): Set<string> {
-  return new Set(currentDueReviews(history, now).map(pokerBenchExposureIdentity).filter((identity): identity is string => Boolean(identity)));
+  return new Set(
+    currentDueReviews(history, now)
+      .map(pokerBenchExposureIdentity)
+      .filter((identity): identity is string => Boolean(identity)),
+  );
 }
 
 function rowExposureIdentity(row: PokerBenchRow): string {
@@ -248,16 +270,23 @@ export function buildInfiniteCandidatePool(
   const dueExposures = duePokerBenchExposures(history, now);
   const raw: InfiniteHandCandidate[] = [
     ...curated.filter(isTrainingSafeCurated).map(item => scenarioCandidate(item, 'curated')),
-    ...safeVariants.filter(item => isTrainingSafeVariant(item, heldOutSources)).map(item => scenarioCandidate(item, 'safe-variant')),
+    ...safeVariants
+      .filter(item => isTrainingSafeVariant(item, heldOutSources))
+      .map(item => scenarioCandidate(item, 'safe-variant')),
     ...pokerBenchRows.filter(isTruthBackedPokerBenchRow).map(solverCandidate),
-    ...pokerBenchRows.filter(row => solverCorpusRole(row) !== 'training'
-      && hasPokerBenchDecisionLabel(row)
-      && dueExposures.has(rowExposureIdentity(row)))
+    ...pokerBenchRows
+      .filter(
+        row =>
+          solverCorpusRole(row) !== 'training' &&
+          hasPokerBenchDecisionLabel(row) &&
+          dueExposures.has(rowExposureIdentity(row)),
+      )
       .map(row => ({ ...solverCandidate(row), reviewOnly: true })),
   ];
   const byFingerprint = new Map<string, InfiniteHandCandidate>();
   raw.forEach(candidate => {
-    if (!byFingerprint.has(candidate.presentationFingerprint)) byFingerprint.set(candidate.presentationFingerprint, candidate);
+    if (!byFingerprint.has(candidate.presentationFingerprint))
+      byFingerprint.set(candidate.presentationFingerprint, candidate);
   });
   return [...byFingerprint.values()];
 }
@@ -271,19 +300,41 @@ export function summarizeInfinitePool(
   const heldOutSources = holdoutSourceIds(curated);
   const truthBackedCurated = curated.filter(isTruthBackedScenario);
   const truthBackedVariants = safeVariants.filter(isTruthBackedScenario);
-  const truthBackedPokerBench = pokerBenchRows.filter(row => row.correctDecision && row.availableMoves.length >= 2 && row.availableMoves.some(move => normalizeDecision(move) === normalizeDecision(row.correctDecision)));
+  const truthBackedPokerBench = pokerBenchRows.filter(
+    row =>
+      row.correctDecision &&
+      row.availableMoves.length >= 2 &&
+      row.availableMoves.some(move => normalizeDecision(move) === normalizeDecision(row.correctDecision)),
+  );
   const trainingCurated = truthBackedCurated.filter(item => !isHiddenBenchmarkScenario(item));
-  const trainingVariants = truthBackedVariants.filter(item => !item.reviewSourceId || !heldOutSources.has(item.reviewSourceId));
+  const trainingVariants = truthBackedVariants.filter(
+    item => !item.reviewSourceId || !heldOutSources.has(item.reviewSourceId),
+  );
   const trainingPokerBench = truthBackedPokerBench.filter(item => solverCorpusRole(item) === 'training');
   const rawUsable = trainingCurated.length + trainingVariants.length + trainingPokerBench.length;
-  const heldOut = (truthBackedCurated.length - trainingCurated.length)
-    + (truthBackedVariants.length - trainingVariants.length)
-    + (truthBackedPokerBench.length - trainingPokerBench.length);
+  const heldOut =
+    truthBackedCurated.length -
+    trainingCurated.length +
+    (truthBackedVariants.length - trainingVariants.length) +
+    (truthBackedPokerBench.length - trainingPokerBench.length);
   const byStreet: Record<Street, number> = { Preflop: 0, Flop: 0, Turn: 0, River: 0 };
-  const byAction: Record<InfiniteActionClass, number> = { fold: 0, check: 0, call: 0, bet: 0, raise: 0, 'all-in': 0, unknown: 0 };
+  const byAction: Record<InfiniteActionClass, number> = {
+    fold: 0,
+    check: 0,
+    call: 0,
+    bet: 0,
+    raise: 0,
+    'all-in': 0,
+    unknown: 0,
+  };
   const byFormat: Record<InfiniteFormat, number> = { cash: 0, tournament: 0, solver: 0 };
   const positions = new Set<string>();
-  pool.forEach(candidate => { byStreet[candidate.street] += 1; byAction[candidate.actionClass] += 1; byFormat[candidate.format] += 1; if (candidate.position) positions.add(candidate.position); });
+  pool.forEach(candidate => {
+    byStreet[candidate.street] += 1;
+    byAction[candidate.actionClass] += 1;
+    byFormat[candidate.format] += 1;
+    if (candidate.position) positions.add(candidate.position);
+  });
   return {
     curatedInput: curated.length,
     safeVariantInput: safeVariants.length,
@@ -307,13 +358,37 @@ export function summarizeInfinitePool(
 export function coverageNoveltyWeight(candidate: InfiniteHandCandidate, recent: InfiniteHandCandidate[]): number {
   if (!recent.length) return 1;
   const window = recent.slice(-12);
-  const count = <T,>(value: T, getter: (item: InfiniteHandCandidate) => T) => window.filter(item => getter(item) === value).length;
-  const scarcity = (matches: number, enabled = true) => !enabled ? 1 : matches === 0 ? 1.75 : matches === 1 ? 1.3 : matches <= 3 ? 1 : Math.max(0.55, 1 - (matches - 3) * 0.08);
-  return scarcity(count(candidate.street, item => item.street))
-    * scarcity(count(candidate.position, item => item.position), Boolean(candidate.position))
-    * scarcity(count(candidate.actionClass, item => item.actionClass), candidate.actionClass !== 'unknown')
-    * scarcity(count(candidate.stackBand, item => item.stackBand), candidate.stackBand !== 'unknown')
-    * scarcity(count(candidate.format, item => item.format), candidate.format !== 'solver');
+  const count = <T>(value: T, getter: (item: InfiniteHandCandidate) => T) =>
+    window.filter(item => getter(item) === value).length;
+  const scarcity = (matches: number, enabled = true) =>
+    !enabled
+      ? 1
+      : matches === 0
+        ? 1.75
+        : matches === 1
+          ? 1.3
+          : matches <= 3
+            ? 1
+            : Math.max(0.55, 1 - (matches - 3) * 0.08);
+  return (
+    scarcity(count(candidate.street, item => item.street)) *
+    scarcity(
+      count(candidate.position, item => item.position),
+      Boolean(candidate.position),
+    ) *
+    scarcity(
+      count(candidate.actionClass, item => item.actionClass),
+      candidate.actionClass !== 'unknown',
+    ) *
+    scarcity(
+      count(candidate.stackBand, item => item.stackBand),
+      candidate.stackBand !== 'unknown',
+    ) *
+    scarcity(
+      count(candidate.format, item => item.format),
+      candidate.format !== 'solver',
+    )
+  );
 }
 
 function weightedPick<T>(items: T[], weightOf: (item: T) => number, random: () => number): T {
@@ -339,14 +414,18 @@ export function selectNextInfiniteCandidate(
   // only while the current history still contains their due practice review.
   if (pool.some(candidate => candidate.reviewOnly)) {
     const dueExposures = duePokerBenchExposures(history, now);
-    pool = pool.filter(candidate => !candidate.reviewOnly
-      || (candidate.kind === 'solver' && dueExposures.has(rowExposureIdentity(candidate.row))));
+    pool = pool.filter(
+      candidate =>
+        !candidate.reviewOnly || (candidate.kind === 'solver' && dueExposures.has(rowExposureIdentity(candidate.row))),
+    );
   }
   if (!pool.length) return undefined;
   const recentIdSet = new Set(recentCandidateIds.slice(-64));
   const recentFamilySet = new Set(recentFamilyIds.slice(-6));
   const byId = new Map(pool.map(candidate => [candidate.id, candidate]));
-  const recentCandidates = recentCandidateIds.map(id => byId.get(id)).filter((item): item is InfiniteHandCandidate => Boolean(item));
+  const recentCandidates = recentCandidateIds
+    .map(id => byId.get(id))
+    .filter((item): item is InfiniteHandCandidate => Boolean(item));
 
   let eligible = pool.filter(candidate => !recentIdSet.has(candidate.id));
   if (!eligible.length) eligible = [...pool];
@@ -367,12 +446,20 @@ export function selectNextInfiniteCandidate(
   });
   const learningSignal = createCandidateLearningSignalResolver(history, now);
   const availableSources = [...sourceGroups.keys()];
-  const source = weightedPick(availableSources, item => {
-    const group = sourceGroups.get(item) || [];
-    const averageNovelty = group.length ? group.reduce((sum, candidate) => sum + novelty.get(candidate)!, 0) / group.length : 1;
-    const averageLearning = group.length ? group.reduce((sum, candidate) => sum + learningSignal(candidate).weight, 0) / group.length : 1;
-    return SOURCE_TARGET[item] * averageNovelty * averageLearning;
-  }, random);
+  const source = weightedPick(
+    availableSources,
+    item => {
+      const group = sourceGroups.get(item) || [];
+      const averageNovelty = group.length
+        ? group.reduce((sum, candidate) => sum + novelty.get(candidate)!, 0) / group.length
+        : 1;
+      const averageLearning = group.length
+        ? group.reduce((sum, candidate) => sum + learningSignal(candidate).weight, 0) / group.length
+        : 1;
+      return SOURCE_TARGET[item] * averageNovelty * averageLearning;
+    },
+    random,
+  );
   const sourcePool = sourceGroups.get(source) || eligible;
   return weightedPick(sourcePool, candidate => learningSignal(candidate).weight * novelty.get(candidate)!, random);
 }

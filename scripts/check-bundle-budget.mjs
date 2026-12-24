@@ -10,7 +10,9 @@ let manifest;
 try {
   manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
 } catch (error) {
-  throw new Error(`Bundle budget requires Vite manifest at ${MANIFEST}. Run npm run build:web first.`, { cause: error });
+  throw new Error(`Bundle budget requires Vite manifest at ${MANIFEST}. Run npm run build:web first.`, {
+    cause: error,
+  });
 }
 
 const jsFiles = readdirSync(ASSETS)
@@ -26,7 +28,7 @@ const entryFiles = new Set(
 );
 const entries = jsFiles.filter(file => entryFiles.has(file.name));
 
-console.log(`Bundle budget: ${jsFiles.length} JS chunks, max ${(jsFiles[0]?.bytes || 0) / 1024 | 0} KiB.`);
+console.log(`Bundle budget: ${jsFiles.length} JS chunks, max ${((jsFiles[0]?.bytes || 0) / 1024) | 0} KiB.`);
 entries.forEach(file => console.log(`Entry ${file.name}: ${(file.bytes / 1024).toFixed(1)} KiB`));
 
 if (oversized.length) {

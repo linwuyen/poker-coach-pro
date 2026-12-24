@@ -1,12 +1,26 @@
 import { ActionType, Card, Feedback, Scenario } from '../types';
 
-const HERO: Card[] = [{ rank: 'A', suit: 'spades' }, { rank: 'J', suit: 'diamonds' }];
-const RIVER_BOARD: Card[] = [
-  { rank: 'K', suit: 'clubs' }, { rank: '8', suit: 'hearts' }, { rank: '5', suit: 'spades' }, { rank: '3', suit: 'diamonds' }, { rank: '2', suit: 'clubs' },
+const HERO: Card[] = [
+  { rank: 'A', suit: 'spades' },
+  { rank: 'J', suit: 'diamonds' },
 ];
-const BLUFF_HERO: Card[] = [{ rank: '7', suit: 'spades' }, { rank: '6', suit: 'spades' }];
+const RIVER_BOARD: Card[] = [
+  { rank: 'K', suit: 'clubs' },
+  { rank: '8', suit: 'hearts' },
+  { rank: '5', suit: 'spades' },
+  { rank: '3', suit: 'diamonds' },
+  { rank: '2', suit: 'clubs' },
+];
+const BLUFF_HERO: Card[] = [
+  { rank: '7', suit: 'spades' },
+  { rank: '6', suit: 'spades' },
+];
 const BLUFF_BOARD: Card[] = [
-  { rank: 'A', suit: 'hearts' }, { rank: 'K', suit: 'diamonds' }, { rank: '9', suit: 'clubs' }, { rank: '4', suit: 'spades' }, { rank: '2', suit: 'hearts' },
+  { rank: 'A', suit: 'hearts' },
+  { rank: 'K', suit: 'diamonds' },
+  { rank: '9', suit: 'clubs' },
+  { rank: '4', suit: 'spades' },
+  { rank: '2', suit: 'hearts' },
 ];
 
 function round(value: number, digits = 3): number {
@@ -49,7 +63,7 @@ function potOddsScenario(index: number): Scenario {
   const potBeforeCall = 8 + (index % 8) * 2;
   const callCost = 2 + (index % 4) * 1.5;
   const breakEven = callCost / (potBeforeCall + callCost);
-  const offset = ((Math.floor(index / 4) % 2 === 0 ? -1 : 1) * (0.018 + (index % 3) * 0.006));
+  const offset = (Math.floor(index / 4) % 2 === 0 ? -1 : 1) * (0.018 + (index % 3) * 0.006);
   const equity = round(Math.max(0.05, Math.min(0.9, breakEven + offset)), 3);
   const callEv = equity * (potBeforeCall + callCost) - callCost;
   const bestAction: ActionType = callEv >= 0 ? 'Call' : 'Fold';
@@ -57,9 +71,10 @@ function potOddsScenario(index: number): Scenario {
   const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
   const objective = `Exact pot-odds：Call EV = equity × (pot + call) − call = ${pct(equity)} × (${potBeforeCall.toFixed(1)} + ${callCost.toFixed(1)}) − ${callCost.toFixed(1)} = ${callEv.toFixed(3)}BB。`;
   const reversal = `若 Equity 跨過 break-even ${pct(breakEven)}，最佳動作會在 Fold / Call 之間反轉。`;
-  const why = callEv >= 0
-    ? `你的給定 Equity ${pct(equity)} 高於 ${pct(breakEven)} 的價格門檻，Call 的增量 EV 為 +${callEv.toFixed(3)}BB。`
-    : `你的給定 Equity ${pct(equity)} 低於 ${pct(breakEven)} 的價格門檻，Call 的增量 EV 為 ${callEv.toFixed(3)}BB，Fold 保留 0。`;
+  const why =
+    callEv >= 0
+      ? `你的給定 Equity ${pct(equity)} 高於 ${pct(breakEven)} 的價格門檻，Call 的增量 EV 為 +${callEv.toFixed(3)}BB。`
+      : `你的給定 Equity ${pct(equity)} 低於 ${pct(breakEven)} 的價格門檻，Call 的增量 EV 為 ${callEv.toFixed(3)}BB，Fold 保留 0。`;
   const conceptualError = `把「牌看起來不錯/很差」當成答案；這題唯一需要比較的是 Equity ${pct(equity)} 與 pot-odds ${pct(breakEven)}。`;
   const remember = `面對河牌跟注：先算 C/(P+C)。Equity 高於門檻才 Call；低於就 Fold。`;
   return {
@@ -80,22 +95,37 @@ function potOddsScenario(index: number): Scenario {
     tableSize: '6max',
     benchmarkRole: 'training',
     situationIds: ['format.cash', 'street.river', 'math.pot-odds', `boundary.${bestAction.toLowerCase()}`],
-    steps: [{
-      id: 'river-call',
-      street: 'River',
-      communityCards: RIVER_BOARD.map(card => ({ ...card })),
-      description: `Pot before call ${potBeforeCall.toFixed(1)}BB · Call ${callCost.toFixed(1)}BB · Given equity ${pct(equity)}。只做價格判斷。`,
-      potSize: potBeforeCall,
-      potOdds: pct(breakEven),
-      options: ['Fold', 'Call'],
-      assumptions: ['題目給定的 showdown equity 視為精確輸入；不從示例牌面反推 range/equity。', 'Fold 的增量 EV 定義為 0BB。'],
-      strategySource: 'Exact arithmetic from the stated pot, call cost and equity.',
-      conceptIds: ['math.pot-odds', 'math.equity', 'decision.boundary'],
-      feedbacks: {
-        Fold: feedback(bestAction, 'Fold', why, conceptualError, remember, objective, 0, bestEv, reversal),
-        Call: feedback(bestAction, 'Call', why, conceptualError, remember, objective, round(callEv), bestEv, reversal),
+    steps: [
+      {
+        id: 'river-call',
+        street: 'River',
+        communityCards: RIVER_BOARD.map(card => ({ ...card })),
+        description: `Pot before call ${potBeforeCall.toFixed(1)}BB · Call ${callCost.toFixed(1)}BB · Given equity ${pct(equity)}。只做價格判斷。`,
+        potSize: potBeforeCall,
+        potOdds: pct(breakEven),
+        options: ['Fold', 'Call'],
+        assumptions: [
+          '題目給定的 showdown equity 視為精確輸入；不從示例牌面反推 range/equity。',
+          'Fold 的增量 EV 定義為 0BB。',
+        ],
+        strategySource: 'Exact arithmetic from the stated pot, call cost and equity.',
+        conceptIds: ['math.pot-odds', 'math.equity', 'decision.boundary'],
+        feedbacks: {
+          Fold: feedback(bestAction, 'Fold', why, conceptualError, remember, objective, 0, bestEv, reversal),
+          Call: feedback(
+            bestAction,
+            'Call',
+            why,
+            conceptualError,
+            remember,
+            objective,
+            round(callEv),
+            bestEv,
+            reversal,
+          ),
+        },
       },
-    }],
+    ],
   };
 }
 
@@ -105,7 +135,7 @@ function bluffScenario(index: number): Scenario {
   const pot = 8 + (index % 8) * 2;
   const bet = pot * fraction;
   const breakEvenFold = bet / (pot + bet);
-  const offset = ((Math.floor(index / 4) % 2 === 0 ? -1 : 1) * (0.02 + (index % 3) * 0.008));
+  const offset = (Math.floor(index / 4) % 2 === 0 ? -1 : 1) * (0.02 + (index % 3) * 0.008);
   const foldRate = round(Math.max(0.05, Math.min(0.9, breakEvenFold + offset)), 3);
   const bluffEv = foldRate * pot - (1 - foldRate) * bet;
   const betAction: ActionType = fraction <= 0.4 ? 'Bet small' : fraction <= 0.6 ? 'Bet half pot' : 'Bet big';
@@ -114,9 +144,10 @@ function bluffScenario(index: number): Scenario {
   const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
   const objective = `Pure-bluff EV = fold% × pot − call% × bet = ${pct(foldRate)} × ${pot.toFixed(1)} − ${pct(1 - foldRate)} × ${bet.toFixed(2)} = ${bluffEv.toFixed(3)}BB。`;
   const reversal = `若 Villain fold rate 跨過 ${pct(breakEvenFold)}，這個 ${pct(fraction)} pot pure bluff 會在 Check / Bet 之間反轉。`;
-  const why = bluffEv >= 0
-    ? `給定 Fold rate ${pct(foldRate)} 高於 break-even ${pct(breakEvenFold)}，純詐唬有 +${bluffEv.toFixed(3)}BB 增量 EV。`
-    : `給定 Fold rate ${pct(foldRate)} 低於 break-even ${pct(breakEvenFold)}，純詐唬為 ${bluffEv.toFixed(3)}BB；Check 的增量 EV 為 0。`;
+  const why =
+    bluffEv >= 0
+      ? `給定 Fold rate ${pct(foldRate)} 高於 break-even ${pct(breakEvenFold)}，純詐唬有 +${bluffEv.toFixed(3)}BB 增量 EV。`
+      : `給定 Fold rate ${pct(foldRate)} 低於 break-even ${pct(breakEvenFold)}，純詐唬為 ${bluffEv.toFixed(3)}BB；Check 的增量 EV 為 0。`;
   const conceptualError = `只看到「我沒有攤牌價值所以要 bluff」；純詐唬是否賺錢由下注尺寸與 fold rate 的 break-even 決定。`;
   const remember = `Pure bluff break-even fold% = B/(P+B)。對手棄得更多才下注，棄得更少就 Check。`;
   return {
@@ -137,21 +168,37 @@ function bluffScenario(index: number): Scenario {
     tableSize: '6max',
     benchmarkRole: 'training',
     situationIds: ['format.cash', 'street.river', 'postflop.bluff', `size.${Math.round(fraction * 100)}`],
-    steps: [{
-      id: 'river-bluff',
-      street: 'River',
-      communityCards: BLUFF_BOARD.map(card => ({ ...card })),
-      description: `Pot ${pot.toFixed(1)}BB · Bet ${bet.toFixed(2)}BB (${pct(fraction)} pot) · Given fold rate ${pct(foldRate)}。`,
-      potSize: pot,
-      options: ['Check', betAction],
-      assumptions: ['Hero 被定義為 pure bluff：被 Call 時沒有 showdown win equity。', 'Villain 對此尺寸的 fold rate 為題目給定的精確輸入。', 'Check 的增量 EV 定義為 0BB。'],
-      strategySource: 'Exact break-even bluff arithmetic from the stated pot, bet size and fold rate.',
-      conceptIds: ['postflop.bluff', 'postflop.bet-sizing', 'decision.boundary'],
-      feedbacks: {
-        Check: feedback(bestAction, 'Check', why, conceptualError, remember, objective, 0, bestEv, reversal),
-        [betAction]: feedback(bestAction, betAction, why, conceptualError, remember, objective, round(bluffEv), bestEv, reversal),
+    steps: [
+      {
+        id: 'river-bluff',
+        street: 'River',
+        communityCards: BLUFF_BOARD.map(card => ({ ...card })),
+        description: `Pot ${pot.toFixed(1)}BB · Bet ${bet.toFixed(2)}BB (${pct(fraction)} pot) · Given fold rate ${pct(foldRate)}。`,
+        potSize: pot,
+        options: ['Check', betAction],
+        assumptions: [
+          'Hero 被定義為 pure bluff：被 Call 時沒有 showdown win equity。',
+          'Villain 對此尺寸的 fold rate 為題目給定的精確輸入。',
+          'Check 的增量 EV 定義為 0BB。',
+        ],
+        strategySource: 'Exact break-even bluff arithmetic from the stated pot, bet size and fold rate.',
+        conceptIds: ['postflop.bluff', 'postflop.bet-sizing', 'decision.boundary'],
+        feedbacks: {
+          Check: feedback(bestAction, 'Check', why, conceptualError, remember, objective, 0, bestEv, reversal),
+          [betAction]: feedback(
+            bestAction,
+            betAction,
+            why,
+            conceptualError,
+            remember,
+            objective,
+            round(bluffEv),
+            bestEv,
+            reversal,
+          ),
+        },
       },
-    }],
+    ],
   };
 }
 

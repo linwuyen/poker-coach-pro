@@ -17,7 +17,8 @@ export function gridLabel(row: number, column: number): string {
 
 export function allGridLabels(): string[] {
   const labels: string[] = [];
-  for (let row = 0; row < 13; row += 1) for (let column = 0; column < 13; column += 1) labels.push(gridLabel(row, column));
+  for (let row = 0; row < 13; row += 1)
+    for (let column = 0; column < 13; column += 1) labels.push(gridLabel(row, column));
   return labels;
 }
 

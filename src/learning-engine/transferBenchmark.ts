@@ -58,7 +58,12 @@ function bucket(level: TransferLevel, items: HistoryItem[]): TransferBucket {
     return level === 'near' ? distance === 1 : level === 'context' ? distance === 2 : distance >= 3;
   });
   const correct = selected.filter(item => item.correct ?? item.score >= 8).length;
-  return { level, attempts: selected.length, correct, accuracy: selected.length ? Math.round(correct / selected.length * 100) : 0 };
+  return {
+    level,
+    attempts: selected.length,
+    correct,
+    accuracy: selected.length ? Math.round((correct / selected.length) * 100) : 0,
+  };
 }
 
 export function transferBenchmarkReport(history: HistoryItem[]): TransferBenchmarkReport {

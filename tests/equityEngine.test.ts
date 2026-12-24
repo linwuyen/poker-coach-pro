@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { calculateEquity, evaluateHoldem, expandHandNotation, parseCardsText } from '../src/poker/equityEngine';
 
-function score(cards: string) { return evaluateHoldem(parseCardsText(cards)); }
+function score(cards: string) {
+  return evaluateHoldem(parseCardsText(cards));
+}
 
 test('hand evaluator orders straight flush above quads and full house', () => {
   const straightFlush = score('As Ks Qs Js Ts 2d 3c');

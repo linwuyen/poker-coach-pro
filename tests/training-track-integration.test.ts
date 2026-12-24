@@ -33,14 +33,37 @@ test('unavailable cash exam preferences produce an empty pool rather than MTT su
 });
 
 test('actual tournament practice survives truth gating without admitting evaluation exercises', () => {
-  const pool = buildInfiniteCandidatePool([...scenarios, ...tournamentTrainingScenarios, ...tournamentEvaluationScenarios], [], []);
-  const mtt = pool.filter(item => item.kind === 'scenario' && scenarioMatchesTrainingTrack(item.scenario, 'tournament', DEFAULT_PLAYER_PROFILE));
+  const pool = buildInfiniteCandidatePool(
+    [...scenarios, ...tournamentTrainingScenarios, ...tournamentEvaluationScenarios],
+    [],
+    [],
+  );
+  const mtt = pool.filter(
+    item =>
+      item.kind === 'scenario' && scenarioMatchesTrainingTrack(item.scenario, 'tournament', DEFAULT_PLAYER_PROFILE),
+  );
   assert.ok(mtt.length >= tournamentTrainingScenarios.length);
-  assert.equal(mtt.some(item => item.kind === 'scenario' && tournamentEvaluationScenarios.some(evaluation => evaluation.id === item.scenario.id)), false);
+  assert.equal(
+    mtt.some(
+      item =>
+        item.kind === 'scenario' &&
+        tournamentEvaluationScenarios.some(evaluation => evaluation.id === item.scenario.id),
+    ),
+    false,
+  );
 });
 
 test('coverage catalog follows selected track and includes eight MTT utility and sixteen Turn assessments', () => {
-  const getCatalog = (trackDomain as unknown as { trainingTrackCoverageCatalog?: (bank: Scenario[], assessment: Scenario[], track: 'cash' | 'tournament', profile: PlayerProfile) => Scenario[] }).trainingTrackCoverageCatalog;
+  const getCatalog = (
+    trackDomain as unknown as {
+      trainingTrackCoverageCatalog?: (
+        bank: Scenario[],
+        assessment: Scenario[],
+        track: 'cash' | 'tournament',
+        profile: PlayerProfile,
+      ) => Scenario[];
+    }
+  ).trainingTrackCoverageCatalog;
   assert.equal(typeof getCatalog, 'function');
   const assessments = [...buildExactMathEvaluationScenarios(0, 5), ...tournamentEvaluationScenarios];
   const tournament = getCatalog!(scenarios, assessments, 'tournament', DEFAULT_PLAYER_PROFILE);
@@ -49,6 +72,12 @@ test('coverage catalog follows selected track and includes eight MTT utility and
   assert.ok(cash.every(scenario => scenario.type === 'Cash Game'));
   const mttCoverage = buildSituationCoverage(tournament, []);
   assert.equal(mttCoverage.find(row => row.situationId === 'format.mtt')?.holdoutScenarios, 24);
-  assert.equal(mttCoverage.some(row => row.situationId === 'format.cash'), false);
-  assert.deepEqual(getCatalog!(scenarios, assessments, 'cash', { ...DEFAULT_PLAYER_PROFILE, tableSizes: [], stackBands: ['10-20'] }), []);
+  assert.equal(
+    mttCoverage.some(row => row.situationId === 'format.cash'),
+    false,
+  );
+  assert.deepEqual(
+    getCatalog!(scenarios, assessments, 'cash', { ...DEFAULT_PLAYER_PROFILE, tableSizes: [], stackBands: ['10-20'] }),
+    [],
+  );
 });

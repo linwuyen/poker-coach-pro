@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { importSolverEnvelope, strategySurfaceCapabilities, validateStrategyProfile } from '../src/strategy-engine-v2/importer';
+import {
+  importSolverEnvelope,
+  strategySurfaceCapabilities,
+  validateStrategyProfile,
+} from '../src/strategy-engine-v2/importer';
 import { StrategyProfile } from '../src/strategy-engine-v2/types';
 
 function solverProfile(): StrategyProfile {
@@ -10,7 +14,15 @@ function solverProfile(): StrategyProfile {
     version: '1.0.0',
     name: 'Solver Surface Test',
     description: 'test',
-    context: { format: 'cash', tableSize: '6max', spot: 'bb-defense', position: 'bb', stackDepthBB: 100, anteBB: 0, openSizeBB: 2.5 },
+    context: {
+      format: 'cash',
+      tableSize: '6max',
+      spot: 'bb-defense',
+      position: 'bb',
+      stackDepthBB: 100,
+      anteBB: 0,
+      openSizeBB: 2.5,
+    },
     source: {
       type: 'solver',
       trustTier: 'verified-solver',
@@ -54,8 +66,19 @@ test('verified solver imports require source reference and immutable versions', 
   missing.source.reference = undefined;
   assert.throws(() => validateStrategyProfile(missing), /requires solverName and reference/);
 
-  const first = importSolverEnvelope({ schemaVersion: 2, exportedAt: '2026-08-20T00:00:00Z', profiles: [solverProfile()] });
+  const first = importSolverEnvelope({
+    schemaVersion: 2,
+    exportedAt: '2026-08-20T00:00:00Z',
+    profiles: [solverProfile()],
+  });
   const changed = solverProfile();
   changed.ranges.AKs = { fold: 1 };
-  assert.throws(() => importSolverEnvelope({ schemaVersion: 2, exportedAt: '2026-08-20T00:00:00Z', profiles: [changed] }, first.profiles), /immutable/);
+  assert.throws(
+    () =>
+      importSolverEnvelope(
+        { schemaVersion: 2, exportedAt: '2026-08-20T00:00:00Z', profiles: [changed] },
+        first.profiles,
+      ),
+    /immutable/,
+  );
 });

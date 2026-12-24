@@ -35,7 +35,10 @@ test('selector separates uncertainty from persistent weakness', () => {
 
   assert.equal(unseen.predictedSuccessProbability, 0.5);
   assert.ok(repeatedWrong.predictedSuccessProbability < unseen.predictedSuccessProbability);
-  assert.ok(repeatedWrong.uncertainty < unseen.uncertainty, 'Repeated failure should make learner state more certain, not more uncertain.');
+  assert.ok(
+    repeatedWrong.uncertainty < unseen.uncertainty,
+    'Repeated failure should make learner state more certain, not more uncertain.',
+  );
   assert.ok(repeatedWrong.errorPressure > unseen.errorPressure, 'Known weakness needs its own pressure term.');
   assert.equal(repeatedWrong.duePressure, 1);
   assert.ok(repeatedWrong.weight > unseen.weight, 'A persistent due leak must outrank a neutral unseen family.');

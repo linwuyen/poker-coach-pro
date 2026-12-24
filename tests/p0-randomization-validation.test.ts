@@ -23,18 +23,36 @@ function makeScenario(id: string, bestAction: ActionType = 'Call'): Scenario {
     effectiveStack: '100BB',
     tableSize: '6max',
     benchmarkRole: 'training',
-    steps: [{
-      id: 'decision',
-      street: 'Preflop',
-      communityCards: [],
-      description: 'Hero to act',
-      potSize: 3.5,
-      options: ['Fold', 'Call'],
-      feedbacks: {
-        Fold: { judgment: bestAction === 'Fold' ? '正確' : '錯誤', score: bestAction === 'Fold' ? 10 : 0, bestAction, why: 'test', conceptualError: 'test', remember: 'test', nextStepId: 'next_hand' },
-        Call: { judgment: bestAction === 'Call' ? '正確' : '錯誤', score: bestAction === 'Call' ? 10 : 0, bestAction, why: 'test', conceptualError: 'test', remember: 'test', nextStepId: 'next_hand' },
+    steps: [
+      {
+        id: 'decision',
+        street: 'Preflop',
+        communityCards: [],
+        description: 'Hero to act',
+        potSize: 3.5,
+        options: ['Fold', 'Call'],
+        feedbacks: {
+          Fold: {
+            judgment: bestAction === 'Fold' ? '正確' : '錯誤',
+            score: bestAction === 'Fold' ? 10 : 0,
+            bestAction,
+            why: 'test',
+            conceptualError: 'test',
+            remember: 'test',
+            nextStepId: 'next_hand',
+          },
+          Call: {
+            judgment: bestAction === 'Call' ? '正確' : '錯誤',
+            score: bestAction === 'Call' ? 10 : 0,
+            bestAction,
+            why: 'test',
+            conceptualError: 'test',
+            remember: 'test',
+            nextStepId: 'next_hand',
+          },
+        },
       },
-    }],
+    ],
   };
 }
 

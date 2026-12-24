@@ -1,6 +1,4 @@
-import {
-  EquityBand, HeroAction, RangeCalculation, RangeQuestion, WeightedRangeSelection,
-} from './types';
+import { EquityBand, HeroAction, RangeCalculation, RangeQuestion, WeightedRangeSelection } from './types';
 
 export const EQUITY_BANDS: Array<{ id: EquityBand; label: string; min: number; max: number }> = [
   { id: 'under-30', label: '< 30%', min: 0, max: 29.999 },
@@ -48,8 +46,8 @@ export function calculateRangeDecision(
   });
 
   const heroEquity = weightedCombos > 0 ? weightedEquity / weightedCombos : 0;
-  const potOdds = question.callCost / (question.potAfterBet + question.callCost) * 100;
-  const callEvBB = heroEquity / 100 * (question.potAfterBet + question.callCost) - question.callCost;
+  const potOdds = (question.callCost / (question.potAfterBet + question.callCost)) * 100;
+  const callEvBB = (heroEquity / 100) * (question.potAfterBet + question.callCost) - question.callCost;
   const bestAction: HeroAction = callEvBB >= 0 ? 'call' : 'fold';
 
   return {
@@ -62,10 +60,7 @@ export function calculateRangeDecision(
   };
 }
 
-export function scoreRangeConstruction(
-  question: RangeQuestion,
-  selections: WeightedRangeSelection[],
-): number {
+export function scoreRangeConstruction(question: RangeQuestion, selections: WeightedRangeSelection[]): number {
   const frequencyByHand = new Map(selections.map(item => [item.hand, clamp01(item.frequency)]));
   let intersection = 0;
   let union = 0;
@@ -75,7 +70,7 @@ export function scoreRangeConstruction(
     intersection += option.combos * Math.min(selected, reachableBaseline);
     union += option.combos * Math.max(selected, reachableBaseline);
   });
-  return union > 0 ? Math.round(intersection / union * 100) : 0;
+  return union > 0 ? Math.round((intersection / union) * 100) : 0;
 }
 
 export function scoreToHistoryScale(score: number): number {
@@ -112,9 +107,7 @@ export function scoreAction(selected: HeroAction | null, best: HeroAction): numb
 
 export function actionEvLossBB(selected: HeroAction | null, calculation: RangeCalculation): number {
   if (!selected || selected === calculation.bestAction) return 0;
-  return calculation.bestAction === 'call'
-    ? Math.max(0, calculation.callEvBB)
-    : Math.max(0, -calculation.callEvBB);
+  return calculation.bestAction === 'call' ? Math.max(0, calculation.callEvBB) : Math.max(0, -calculation.callEvBB);
 }
 
 export function getRangeBias(question: RangeQuestion, selections: WeightedRangeSelection[]): string {
@@ -146,8 +139,10 @@ export function validateRangeQuestions(questions: RangeQuestion[]): string[] {
       if (hands.has(option.hand)) errors.push(`${prefix}: duplicate hand ${option.hand}`);
       hands.add(option.hand);
       if (!(option.combos > 0)) errors.push(`${prefix}/${option.hand}: combos must be positive`);
-      if (option.heroEquity < 0 || option.heroEquity > 100) errors.push(`${prefix}/${option.hand}: heroEquity must be 0-100`);
-      if (option.baselineFrequency < 0 || option.baselineFrequency > 1) errors.push(`${prefix}/${option.hand}: baselineFrequency must be 0-1`);
+      if (option.heroEquity < 0 || option.heroEquity > 100)
+        errors.push(`${prefix}/${option.hand}: heroEquity must be 0-100`);
+      if (option.baselineFrequency < 0 || option.baselineFrequency > 1)
+        errors.push(`${prefix}/${option.hand}: baselineFrequency must be 0-1`);
     });
 
     const baseline = calculateRangeDecision(question, baselineSelections(question));

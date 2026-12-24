@@ -38,8 +38,10 @@ export function stableProfileHash(profile: StrategyProfile): string {
 
 function validateActionMap(profileId: string, hand: string, values: Record<string, unknown>, label: string): void {
   Object.entries(values).forEach(([action, value]) => {
-    if (!STRATEGY_ACTIONS.includes(action as StrategyAction)) throw new Error(`${profileId}:${hand} unknown ${label} action ${action}.`);
-    if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${profileId}:${hand}:${action} ${label} must be finite.`);
+    if (!STRATEGY_ACTIONS.includes(action as StrategyAction))
+      throw new Error(`${profileId}:${hand} unknown ${label} action ${action}.`);
+    if (typeof value !== 'number' || !Number.isFinite(value))
+      throw new Error(`${profileId}:${hand}:${action} ${label} must be finite.`);
   });
 }
 
@@ -66,8 +68,10 @@ export function validateStrategyProfile(input: StrategyProfile): ProfileValidati
   if (!input.context?.format || !input.context?.tableSize || !input.context?.spot || !input.context?.position) {
     throw new Error(`${input.id}: incomplete strategy context.`);
   }
-  if (!Number.isFinite(input.context.stackDepthBB) || input.context.stackDepthBB <= 0) throw new Error(`${input.id}: invalid stackDepthBB.`);
-  if (!input.source?.trustTier || !input.source?.generatedAt || !input.source?.disclaimer) throw new Error(`${input.id}: incomplete source metadata.`);
+  if (!Number.isFinite(input.context.stackDepthBB) || input.context.stackDepthBB <= 0)
+    throw new Error(`${input.id}: invalid stackDepthBB.`);
+  if (!input.source?.trustTier || !input.source?.generatedAt || !input.source?.disclaimer)
+    throw new Error(`${input.id}: incomplete source metadata.`);
   if (input.source.type === 'solver' && input.source.trustTier !== 'verified-solver') {
     throw new Error(`${input.id}: solver source must use verified-solver trust tier.`);
   }
@@ -79,32 +83,44 @@ export function validateStrategyProfile(input: StrategyProfile): ProfileValidati
   const validHands = new Set(getAllStartingHands());
   Object.entries(input.ranges || {}).forEach(([hand, frequency]) => {
     const normalizedHand = normalizeHand(hand);
-    if (normalizedHand !== hand || !validHands.has(hand)) throw new Error(`${input.id}: invalid canonical hand ${hand}.`);
+    if (normalizedHand !== hand || !validHands.has(hand))
+      throw new Error(`${input.id}: invalid canonical hand ${hand}.`);
     validateActionMap(input.id, hand, frequency as Record<string, unknown>, 'frequency');
     Object.values(frequency).forEach(value => {
-      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new Error(`${input.id}:${hand} frequency must be finite and non-negative.`);
+      if (typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+        throw new Error(`${input.id}:${hand} frequency must be finite and non-negative.`);
     });
     const normalized = normalizeFrequencies(frequency);
     const suppliedTotal = Object.values(frequency).reduce((sum, value) => sum + (Number(value) || 0), 0);
-    if (suppliedTotal > 1.0001) warnings.push(`${input.id}:${hand} frequencies normalized from ${suppliedTotal.toFixed(3)}.`);
-    if (Object.values(normalized).some(value => value < 0 || value > 1)) throw new Error(`${input.id}:${hand} frequency out of bounds.`);
+    if (suppliedTotal > 1.0001)
+      warnings.push(`${input.id}:${hand} frequencies normalized from ${suppliedTotal.toFixed(3)}.`);
+    if (Object.values(normalized).some(value => value < 0 || value > 1))
+      throw new Error(`${input.id}:${hand} frequency out of bounds.`);
   });
   Object.entries(input.evByHand || {}).forEach(([hand, actionEv]) => {
     const normalizedHand = normalizeHand(hand);
-    if (normalizedHand !== hand || !validHands.has(hand)) throw new Error(`${input.id}: invalid canonical EV hand ${hand}.`);
+    if (normalizedHand !== hand || !validHands.has(hand))
+      throw new Error(`${input.id}: invalid canonical EV hand ${hand}.`);
     validateActionMap(input.id, hand, actionEv as Record<string, unknown>, 'EV');
   });
   Object.entries(input.actionSizesBB || {}).forEach(([action, sizes]) => {
-    if (!STRATEGY_ACTIONS.includes(action as StrategyAction)) throw new Error(`${input.id}: unknown action size action ${action}.`);
-    if (!Array.isArray(sizes) || sizes.some(value => typeof value !== 'number' || !Number.isFinite(value) || value < 0)) {
+    if (!STRATEGY_ACTIONS.includes(action as StrategyAction))
+      throw new Error(`${input.id}: unknown action size action ${action}.`);
+    if (
+      !Array.isArray(sizes) ||
+      sizes.some(value => typeof value !== 'number' || !Number.isFinite(value) || value < 0)
+    ) {
       throw new Error(`${input.id}:${action} actionSizesBB must contain finite non-negative values.`);
     }
   });
 
   const capabilities = strategySurfaceCapabilities(input);
-  if (input.source.trustTier === 'verified-solver' && !capabilities.hasFrequencies) throw new Error(`${input.id}: verified solver surface requires frequency data.`);
-  if (capabilities.hasPerActionEv && !input.source.reference) throw new Error(`${input.id}: per-action EV data requires a provenance reference.`);
-  if (input.source.type === 'solver' && !input.source.solverVersion) warnings.push(`${input.id}: solverVersion is recommended for reproducibility.`);
+  if (input.source.trustTier === 'verified-solver' && !capabilities.hasFrequencies)
+    throw new Error(`${input.id}: verified solver surface requires frequency data.`);
+  if (capabilities.hasPerActionEv && !input.source.reference)
+    throw new Error(`${input.id}: per-action EV data requires a provenance reference.`);
+  if (input.source.type === 'solver' && !input.source.solverVersion)
+    warnings.push(`${input.id}: solverVersion is recommended for reproducibility.`);
 
   const profile = { ...input, immutable: true };
   profile.contentHash = stableProfileHash(profile);
@@ -115,8 +131,9 @@ export function importSolverEnvelope(
   raw: string | SolverImportEnvelope,
   existingProfiles: StrategyProfile[] = [],
 ): { profiles: StrategyProfile[]; warnings: string[] } {
-  const envelope = typeof raw === 'string' ? JSON.parse(raw) as SolverImportEnvelope : raw;
-  if (!envelope || envelope.schemaVersion !== 2 || !Array.isArray(envelope.profiles)) throw new Error('Invalid solver import envelope.');
+  const envelope = typeof raw === 'string' ? (JSON.parse(raw) as SolverImportEnvelope) : raw;
+  if (!envelope || envelope.schemaVersion !== 2 || !Array.isArray(envelope.profiles))
+    throw new Error('Invalid solver import envelope.');
   const existing = new Map(existingProfiles.map(profile => [`${profile.id}@${profile.version}`, profile]));
   const imported: StrategyProfile[] = [];
   const warnings: string[] = [];
@@ -162,7 +179,10 @@ function stableStringify(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
   if (value && typeof value === 'object') {
     const object = value as Record<string, unknown>;
-    return `{${Object.keys(object).sort().map(key => `${JSON.stringify(key)}:${stableStringify(object[key])}`).join(',')}}`;
+    return `{${Object.keys(object)
+      .sort()
+      .map(key => `${JSON.stringify(key)}:${stableStringify(object[key])}`)
+      .join(',')}}`;
   }
   return JSON.stringify(value);
 }

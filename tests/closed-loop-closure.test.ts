@@ -21,7 +21,10 @@ test('hidden exam waits for the full mixed holdout pool before question one', ()
 
 test('revealed hidden exam cannot replay the same holdout inside one session', () => {
   const exam = readFileSync('src/features/training/ExamMode.tsx', 'utf8');
-  assert.match(exam, /if\s*\(\s*complete\s*\)\s*return\s*<ExamReport\s+items=\{sessionItems\}\s+onExit=\{onExit\}\s*\/>/);
+  assert.match(
+    exam,
+    /if\s*\(\s*complete\s*\)\s*return\s*<ExamReport\s+items=\{sessionItems\}\s+onExit=\{onExit\}\s*\/>/,
+  );
   assert.doesNotMatch(exam, /onRestart|再測一次/);
   assert.match(exam, /答案已揭露；本次 holdout session 不允許立即重考/);
   assert.match(exam, /data-testid="exam-exit-after-report"/);
@@ -30,13 +33,16 @@ test('revealed hidden exam cannot replay the same holdout inside one session', (
 test('hidden exam excludes previously exposed candidates at pool build and revalidates them inside the exclusive commit', () => {
   const exam = readFileSync('src/features/training/ExamMode.tsx', 'utf8');
   const history = readFileSync('src/utils/history.ts', 'utf8');
-  assert.match(exam, /const\s+unseen\s*=\s*\(items:ExamCandidate\[\]\)\s*=>\s*items\.filter\(candidate\s*=>\s*!seen\(candidate\)\)/);
+  assert.match(
+    exam,
+    /const\s+unseen\s*=\s*\(items:\s*ExamCandidate\[\]\)\s*=>\s*items\.filter\(candidate\s*=>\s*!seen\(candidate\)\)/,
+  );
   assert.match(exam, /unseen\(evaluationCandidates\)/);
   assert.match(exam, /unseen\(benchmarkCandidates\)/);
   assert.match(exam, /unseen\(solverCandidates\)/);
   assert.doesNotMatch(exam, /Number\(seen\(a\)\)\s*-\s*Number\(seen\(b\)\)/);
-  assert.match(exam, /await updateHistoryExclusive\(latest=>/);
-  assert.match(exam, /filterFreshEvaluationItems\(latest,committedItems\)/);
+  assert.match(exam, /await updateHistoryExclusive\(\s*latest\s*=>/);
+  assert.match(exam, /filterFreshEvaluationItems\(\s*latest,\s*committedItems\s*\)/);
   assert.match(history, /locks\.request\(HISTORY_WRITE_LOCK,\s*\{\s*mode:\s*'exclusive'\s*\}/);
   assert.match(exam, /setSessionItems\(committedItems\)/);
   assert.match(exam, /await updateHistoryExclusive/);

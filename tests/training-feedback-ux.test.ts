@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { AnalysisContext, analysisContextHref, extractDecisionMathContext, readAnalysisContextFromHash, startingHandFromCodes } from '../src/features/analysis/analysisContext';
+import {
+  AnalysisContext,
+  analysisContextHref,
+  extractDecisionMathContext,
+  readAnalysisContextFromHash,
+  startingHandFromCodes,
+} from '../src/features/analysis/analysisContext';
 import { automaticSolverAnalysis, parseSolverCards } from '../src/features/training/SolverDecisionSession';
 import { selectTargetedReviewCandidates } from '../src/learning-engine/targetedReview';
 import { analyzeHandMath } from '../src/utils/handMath';
@@ -31,9 +37,10 @@ test('PokerBench card codes become real CardUI-compatible cards', () => {
     { rank: 'K', suit: 'hearts' },
     { rank: '8', suit: 'clubs' },
   ]);
-  assert.deepEqual(parseSolverCards('Ks7h2dJc7c').map(card => `${card.rank}:${card.suit}`), [
-    'K:spades', '7:hearts', '2:diamonds', 'J:clubs', '7:clubs',
-  ]);
+  assert.deepEqual(
+    parseSolverCards('Ks7h2dJc7c').map(card => `${card.rank}:${card.suit}`),
+    ['K:spades', '7:hearts', '2:diamonds', 'J:clubs', '7:clubs'],
+  );
   assert.equal(startingHandFromCodes(['Kh', '8c']), 'K8o');
 });
 
@@ -58,18 +65,15 @@ test('analysis context survives hash links without inventing data', () => {
 });
 
 test('decision math only promotes pot odds to a call threshold when Call is actually available', () => {
-  const nonCall = extractDecisionMathContext(
-    'Pot Odds 33% · Hero showdown equity = 41.7%',
-    ['過牌', '半池', '大注'],
-  );
+  const nonCall = extractDecisionMathContext('Pot Odds 33% · Hero showdown equity = 41.7%', ['過牌', '半池', '大注']);
   assert.equal(nonCall.potOddsPercent, 33);
   assert.equal(nonCall.minimumCallingEquityPercent, undefined);
   assert.equal(nonCall.heroEquityPercent, 41.7);
 
-  const facingCall = extractDecisionMathContext(
-    'Pot Odds 25.0% · 題目直接給定 Hero showdown equity = 31.5%。',
-    ['棄牌', '跟注'],
-  );
+  const facingCall = extractDecisionMathContext('Pot Odds 25.0% · 題目直接給定 Hero showdown equity = 31.5%。', [
+    '棄牌',
+    '跟注',
+  ]);
   assert.equal(facingCall.potOddsPercent, 25);
   assert.equal(facingCall.minimumCallingEquityPercent, 25);
   assert.equal(facingCall.heroEquityPercent, 31.5);
@@ -85,29 +89,64 @@ test('PokerBench analysis stays inside the exact-label evidence boundary', () =>
 });
 
 test('board-only four-flush is not taught as nine Hero outs', () => {
-  const hole: Card[] = [{ rank: 'A', suit: 'spades' }, { rank: 'K', suit: 'diamonds' }];
-  const board: Card[] = [{ rank: '2', suit: 'hearts' }, { rank: '5', suit: 'hearts' }, { rank: '9', suit: 'hearts' }, { rank: 'Q', suit: 'hearts' }];
+  const hole: Card[] = [
+    { rank: 'A', suit: 'spades' },
+    { rank: 'K', suit: 'diamonds' },
+  ];
+  const board: Card[] = [
+    { rank: '2', suit: 'hearts' },
+    { rank: '5', suit: 'hearts' },
+    { rank: '9', suit: 'hearts' },
+    { rank: 'Q', suit: 'hearts' },
+  ];
   const result = analyzeHandMath(hole, board);
   assert.equal(result.hasDraw, false);
   assert.equal(result.outs, 0);
 
-  const heroHeart: Card[] = [{ rank: 'A', suit: 'hearts' }, { rank: 'K', suit: 'diamonds' }];
-  const threeHeartBoard: Card[] = [{ rank: '2', suit: 'hearts' }, { rank: '5', suit: 'hearts' }, { rank: '9', suit: 'hearts' }, { rank: 'Q', suit: 'clubs' }];
+  const heroHeart: Card[] = [
+    { rank: 'A', suit: 'hearts' },
+    { rank: 'K', suit: 'diamonds' },
+  ];
+  const threeHeartBoard: Card[] = [
+    { rank: '2', suit: 'hearts' },
+    { rank: '5', suit: 'hearts' },
+    { rank: '9', suit: 'hearts' },
+    { rank: 'Q', suit: 'clubs' },
+  ];
   const heroResult = analyzeHandMath(heroHeart, threeHeartBoard);
   assert.equal(heroResult.hasDraw, true);
   assert.equal(heroResult.outs, 9);
 });
 
 test('targeted repair selects three truth-gated structural siblings', () => {
-  const make = (id: string, values: Partial<InfiniteHandCandidate> = {}) => ({
-    kind: 'solver', id, source: 'pokerbench', familyId: 'family-a', presentationFingerprint: id,
-    truthLabel: 'verified solver label', street: 'River', position: 'OOP', format: 'solver', stackBand: 'unknown', actionClass: 'call',
-    ...values,
-  }) as unknown as InfiniteHandCandidate;
+  const make = (id: string, values: Partial<InfiniteHandCandidate> = {}) =>
+    ({
+      kind: 'solver',
+      id,
+      source: 'pokerbench',
+      familyId: 'family-a',
+      presentationFingerprint: id,
+      truthLabel: 'verified solver label',
+      street: 'River',
+      position: 'OOP',
+      format: 'solver',
+      stackBand: 'unknown',
+      actionClass: 'call',
+      ...values,
+    }) as unknown as InfiniteHandCandidate;
   const failed = make('failed');
-  const pool = [failed, make('same-family-1'), make('same-family-2'), make('same-family-3'), make('unrelated', { familyId: 'x', street: 'Preflop', position: 'BTN', actionClass: 'raise' })];
+  const pool = [
+    failed,
+    make('same-family-1'),
+    make('same-family-2'),
+    make('same-family-3'),
+    make('unrelated', { familyId: 'x', street: 'Preflop', position: 'BTN', actionClass: 'raise' }),
+  ];
   const selected = selectTargetedReviewCandidates(pool, failed, [], 3);
-  assert.deepEqual(selected.map(item => item.id), ['same-family-1', 'same-family-2', 'same-family-3']);
+  assert.deepEqual(
+    selected.map(item => item.id),
+    ['same-family-1', 'same-family-2', 'same-family-3'],
+  );
 });
 
 test('training UX requires explicit next and exposes contextual analysis tools', () => {

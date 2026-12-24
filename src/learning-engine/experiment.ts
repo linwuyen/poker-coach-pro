@@ -1,7 +1,8 @@
 import { HistoryItem } from '../types';
 import { firstAssessmentEvidence, firstTransferEvidence } from './transferBenchmark';
 
-export type LearningExperimentMetric = 'holdout-accuracy' | 'transfer-accuracy' | 'delayed-retention' | 'verified-ev-loss';
+export type LearningExperimentMetric =
+  'holdout-accuracy' | 'transfer-accuracy' | 'delayed-retention' | 'verified-ev-loss';
 
 export interface ExperimentArm {
   id: string;
@@ -50,8 +51,20 @@ export interface LearningExperimentResult {
   claim: string;
 }
 
-const METRICS: LearningExperimentMetric[] = ['holdout-accuracy', 'transfer-accuracy', 'delayed-retention', 'verified-ev-loss'];
-const EV_TRAINING_TYPES = new Set<NonNullable<HistoryItem['trainingType']>>(['scenario', 'solver-corpus', 'counterfactual', 'transfer', 'contrastive', 'strategy-surface']);
+const METRICS: LearningExperimentMetric[] = [
+  'holdout-accuracy',
+  'transfer-accuracy',
+  'delayed-retention',
+  'verified-ev-loss',
+];
+const EV_TRAINING_TYPES = new Set<NonNullable<HistoryItem['trainingType']>>([
+  'scenario',
+  'solver-corpus',
+  'counterfactual',
+  'transfer',
+  'contrastive',
+  'strategy-surface',
+]);
 
 function hashSeed(seed: string): number {
   let hash = 2166136261;
@@ -86,12 +99,23 @@ export function createRandomizedBlockExperiment(input: {
   washoutMs?: number;
   minSamplesPerArm?: number;
 }): LearningExperimentSpec {
-  if (!input.id || !input.version || !input.assignmentSeed || !input.hypothesis) throw new Error('Experiment requires id, version, seed and preregistered hypothesis.');
-  if (!Number.isFinite(input.preRegisteredAt) || input.preRegisteredAt > input.startAt) throw new Error('Experiment must be preregistered before the first block starts.');
-  if (!Number.isFinite(input.blockDurationMs) || input.blockDurationMs <= 0 || !Number.isInteger(input.blockCount) || input.blockCount < input.arms.length * 2) {
+  if (!input.id || !input.version || !input.assignmentSeed || !input.hypothesis)
+    throw new Error('Experiment requires id, version, seed and preregistered hypothesis.');
+  if (!Number.isFinite(input.preRegisteredAt) || input.preRegisteredAt > input.startAt)
+    throw new Error('Experiment must be preregistered before the first block starts.');
+  if (
+    !Number.isFinite(input.blockDurationMs) ||
+    input.blockDurationMs <= 0 ||
+    !Number.isInteger(input.blockCount) ||
+    input.blockCount < input.arms.length * 2
+  ) {
     throw new Error('Experiment requires positive block duration and at least two blocks per arm.');
   }
-  if (input.arms.length < 2 || new Set(input.arms.map(arm => arm.id)).size !== input.arms.length || input.arms.some(arm => !arm.id || !arm.label || !arm.intervention)) {
+  if (
+    input.arms.length < 2 ||
+    new Set(input.arms.map(arm => arm.id)).size !== input.arms.length ||
+    input.arms.some(arm => !arm.id || !arm.label || !arm.intervention)
+  ) {
     throw new Error('Experiment requires at least two unique, fully described arms.');
   }
   const random = rng(input.assignmentSeed);
@@ -127,49 +151,90 @@ export function createRandomizedBlockExperiment(input: {
 }
 
 export function validateLearningExperiment(spec: LearningExperimentSpec): LearningExperimentSpec {
-  if (!spec || spec.schemaVersion !== 1 || spec.design !== 'randomized-block-n-of-1') throw new Error('Unsupported learning experiment schema/design.');
-  if (!spec.id || !spec.version || !spec.assignmentSeed || !spec.hypothesis || !METRICS.includes(spec.metric)) throw new Error('Experiment metadata/primary metric is incomplete.');
-  if (!Array.isArray(spec.blocks) || !spec.blocks.length || !Array.isArray(spec.arms)) throw new Error(`${spec.id}: experiment blocks/arms are required.`);
-  if (!Number.isFinite(spec.preRegisteredAt) || spec.preRegisteredAt > Math.min(...spec.blocks.map(block => block.startAt))) throw new Error(`${spec.id}: preregistration must precede all blocks.`);
-  if (!Number.isFinite(spec.washoutMs) || spec.washoutMs < 0) throw new Error(`${spec.id}: washout must be finite and non-negative.`);
+  if (!spec || spec.schemaVersion !== 1 || spec.design !== 'randomized-block-n-of-1')
+    throw new Error('Unsupported learning experiment schema/design.');
+  if (!spec.id || !spec.version || !spec.assignmentSeed || !spec.hypothesis || !METRICS.includes(spec.metric))
+    throw new Error('Experiment metadata/primary metric is incomplete.');
+  if (!Array.isArray(spec.blocks) || !spec.blocks.length || !Array.isArray(spec.arms))
+    throw new Error(`${spec.id}: experiment blocks/arms are required.`);
+  if (
+    !Number.isFinite(spec.preRegisteredAt) ||
+    spec.preRegisteredAt > Math.min(...spec.blocks.map(block => block.startAt))
+  )
+    throw new Error(`${spec.id}: preregistration must precede all blocks.`);
+  if (!Number.isFinite(spec.washoutMs) || spec.washoutMs < 0)
+    throw new Error(`${spec.id}: washout must be finite and non-negative.`);
   const armIds = new Set(spec.arms.map(arm => arm.id));
-  if (armIds.size < 2 || armIds.size !== spec.arms.length || spec.arms.some(arm => !arm.id || !arm.label || !arm.intervention)) throw new Error(`${spec.id}: experiment arms must be unique and fully described.`);
+  if (
+    armIds.size < 2 ||
+    armIds.size !== spec.arms.length ||
+    spec.arms.some(arm => !arm.id || !arm.label || !arm.intervention)
+  )
+    throw new Error(`${spec.id}: experiment arms must be unique and fully described.`);
   const sorted = [...spec.blocks].sort((a, b) => a.startAt - b.startAt);
-  if (new Set(sorted.map(block => block.id)).size !== sorted.length) throw new Error(`${spec.id}: experiment block ids must be unique.`);
+  if (new Set(sorted.map(block => block.id)).size !== sorted.length)
+    throw new Error(`${spec.id}: experiment block ids must be unique.`);
   sorted.forEach((block, index) => {
-    if (!block.id || !armIds.has(block.armId) || !Number.isFinite(block.startAt) || !Number.isFinite(block.endAt) || block.endAt <= block.startAt) throw new Error(`${spec.id}: invalid experiment block.`);
-    if (index > 0 && sorted[index - 1].endAt > block.startAt) throw new Error(`${spec.id}: experiment blocks cannot overlap.`);
-    if (spec.washoutMs >= block.endAt - block.startAt) throw new Error(`${spec.id}: washout must be shorter than each block.`);
+    if (
+      !block.id ||
+      !armIds.has(block.armId) ||
+      !Number.isFinite(block.startAt) ||
+      !Number.isFinite(block.endAt) ||
+      block.endAt <= block.startAt
+    )
+      throw new Error(`${spec.id}: invalid experiment block.`);
+    if (index > 0 && sorted[index - 1].endAt > block.startAt)
+      throw new Error(`${spec.id}: experiment blocks cannot overlap.`);
+    if (spec.washoutMs >= block.endAt - block.startAt)
+      throw new Error(`${spec.id}: washout must be shorter than each block.`);
   });
   spec.arms.forEach(arm => {
-    if (sorted.filter(block => block.armId === arm.id).length < 2) throw new Error(`${spec.id}: each arm requires at least two randomized blocks.`);
+    if (sorted.filter(block => block.armId === arm.id).length < 2)
+      throw new Error(`${spec.id}: each arm requires at least two randomized blocks.`);
   });
-  if (!Number.isInteger(spec.minSamplesPerArm) || spec.minSamplesPerArm < 1) throw new Error(`${spec.id}: minSamplesPerArm must be positive.`);
+  if (!Number.isInteger(spec.minSamplesPerArm) || spec.minSamplesPerArm < 1)
+    throw new Error(`${spec.id}: minSamplesPerArm must be positive.`);
   return JSON.parse(JSON.stringify(spec)) as LearningExperimentSpec;
 }
 
 function metricValue(item: HistoryItem, metric: LearningExperimentMetric): number | undefined {
   if (metric === 'holdout-accuracy') {
-    const holdout = item.trainingType === 'benchmark' || item.trainingType === 'solver-benchmark' || item.solverCorpusRole === 'holdout';
+    const holdout =
+      item.trainingType === 'benchmark' ||
+      item.trainingType === 'solver-benchmark' ||
+      item.solverCorpusRole === 'holdout';
     return holdout && typeof item.correct === 'boolean' ? (item.correct ? 1 : 0) : undefined;
   }
-  if (metric === 'transfer-accuracy') return item.isTransferTest && typeof item.correct === 'boolean' ? (item.correct ? 1 : 0) : undefined;
-  if (metric === 'delayed-retention') return item.isDelayedReview && typeof item.correct === 'boolean' ? (item.correct ? 1 : 0) : undefined;
+  if (metric === 'transfer-accuracy')
+    return item.isTransferTest && typeof item.correct === 'boolean' ? (item.correct ? 1 : 0) : undefined;
+  if (metric === 'delayed-retention')
+    return item.isDelayedReview && typeof item.correct === 'boolean' ? (item.correct ? 1 : 0) : undefined;
   // Verified EV experiments use only sourced cash-BB decisions produced inside this trainer.
-  if (item.trainingType && EV_TRAINING_TYPES.has(item.trainingType)
-      && (item.truthTier === 'verified-solver' || item.truthTier === 'exact-math')
-      && item.gameFormat === 'Cash'
-      && item.utilityUnit === 'bb'
-      && item.utilityModel === 'cash-chip-ev'
-      && typeof item.evLossBB === 'number'
-      && Number.isFinite(item.evLossBB)) return item.evLossBB;
+  if (
+    item.trainingType &&
+    EV_TRAINING_TYPES.has(item.trainingType) &&
+    (item.truthTier === 'verified-solver' || item.truthTier === 'exact-math') &&
+    item.gameFormat === 'Cash' &&
+    item.utilityUnit === 'bb' &&
+    item.utilityModel === 'cash-chip-ev' &&
+    typeof item.evLossBB === 'number' &&
+    Number.isFinite(item.evLossBB)
+  )
+    return item.evLossBB;
   return undefined;
 }
 
-export function evaluateLearningExperiment(history: HistoryItem[], rawSpec: LearningExperimentSpec): LearningExperimentResult {
+export function evaluateLearningExperiment(
+  history: HistoryItem[],
+  rawSpec: LearningExperimentSpec,
+): LearningExperimentResult {
   const spec = validateLearningExperiment(rawSpec);
-  const evidence = spec.metric === 'transfer-accuracy' ? firstTransferEvidence(history)
-    : spec.metric === 'holdout-accuracy' ? firstAssessmentEvidence(history) : history;
+  const evidence =
+    spec.metric === 'transfer-accuracy'
+      ? firstTransferEvidence(history)
+      : spec.metric === 'holdout-accuracy'
+        ? firstAssessmentEvidence(history)
+        : history;
   const byArm = new Map(spec.arms.map(arm => [arm.id, { values: [] as number[], blockIds: new Set<string>() }]));
   spec.blocks.forEach(block => {
     const effectiveStart = block.startAt + spec.washoutMs;
@@ -192,15 +257,26 @@ export function evaluateLearningExperiment(history: HistoryItem[], rawSpec: Lear
       mean: bucket.values.length ? bucket.values.reduce((sum, value) => sum + value, 0) / bucket.values.length : null,
     };
   });
-  const enough = arms.every(result => result.samples >= spec.minSamplesPerArm && result.blocksWithEvidence >= 2 && result.mean !== null);
+  const enough = arms.every(
+    result => result.samples >= spec.minSamplesPerArm && result.blocksWithEvidence >= 2 && result.mean !== null,
+  );
   const higherIsBetter = spec.metric !== 'verified-ev-loss';
-  if (!enough) return { status: 'insufficient', metric: spec.metric, higherIsBetter, arms, claim: 'Insufficient randomized block evidence; no experimental winner is reported.' };
-  const ranked = [...arms].sort((left, right) => higherIsBetter ? (right.mean! - left.mean!) : (left.mean! - right.mean!));
+  if (!enough)
+    return {
+      status: 'insufficient',
+      metric: spec.metric,
+      higherIsBetter,
+      arms,
+      claim: 'Insufficient randomized block evidence; no experimental winner is reported.',
+    };
+  const ranked = [...arms].sort((left, right) =>
+    higherIsBetter ? right.mean! - left.mean! : left.mean! - right.mean!,
+  );
   const best = ranked[0];
   const runnerUp = ranked[1];
   const absoluteDifference = Math.abs(best.mean! - runnerUp.mean!);
   const baseline = Math.abs(runnerUp.mean!) > 1e-12 ? Math.abs(runnerUp.mean!) : undefined;
-  const relativeDifferencePercent = baseline ? absoluteDifference / baseline * 100 : undefined;
+  const relativeDifferencePercent = baseline ? (absoluteDifference / baseline) * 100 : undefined;
   return {
     status: 'randomized-n-of-1',
     metric: spec.metric,

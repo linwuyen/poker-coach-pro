@@ -8,7 +8,11 @@ const SOURCE_EXTENSIONS = ['.ts', '.tsx'];
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory).flatMap(name => {
     const full = path.join(directory, name);
-    return statSync(full).isDirectory() ? sourceFiles(full) : SOURCE_EXTENSIONS.includes(path.extname(full)) ? [full] : [];
+    return statSync(full).isDirectory()
+      ? sourceFiles(full)
+      : SOURCE_EXTENSIONS.includes(path.extname(full))
+        ? [full]
+        : [];
   });
 }
 
@@ -54,11 +58,18 @@ const unreachable = all
   .map(file => path.relative(process.cwd(), file).replaceAll('\\', '/'))
   .sort();
 
-console.log(JSON.stringify({
-  entry: path.relative(process.cwd(), ENTRY).replaceAll('\\', '/'),
-  sourceFiles: all.length,
-  productionReachableFiles: reachable.size,
-  unreachableFiles: unreachable.length,
-  unreachable,
-  evidenceBoundary: 'Static relative-import reachability only. An unreachable file may still be intentionally test/tool-only; deletion requires a separate review plus full CI/E2E.',
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      entry: path.relative(process.cwd(), ENTRY).replaceAll('\\', '/'),
+      sourceFiles: all.length,
+      productionReachableFiles: reachable.size,
+      unreachableFiles: unreachable.length,
+      unreachable,
+      evidenceBoundary:
+        'Static relative-import reachability only. An unreachable file may still be intentionally test/tool-only; deletion requires a separate review plus full CI/E2E.',
+    },
+    null,
+    2,
+  ),
+);

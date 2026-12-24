@@ -25,9 +25,13 @@ function item(timestamp: number, correct: boolean, extras: Partial<HistoryItem> 
 
 test('effectiveness separates baseline/training/followup and reports observational holdout improvement', () => {
   const history: HistoryItem[] = [
-    ...Array.from({ length: 6 }, (_, index) => item(10 + index, index < 3, { trainingType: 'solver-benchmark', solverCorpusRole: 'holdout' })),
+    ...Array.from({ length: 6 }, (_, index) =>
+      item(10 + index, index < 3, { trainingType: 'solver-benchmark', solverCorpusRole: 'holdout' }),
+    ),
     ...Array.from({ length: 10 }, (_, index) => item(120 + index, index < 7)),
-    ...Array.from({ length: 6 }, (_, index) => item(210 + index, index < 5, { trainingType: 'solver-benchmark', solverCorpusRole: 'holdout' })),
+    ...Array.from({ length: 6 }, (_, index) =>
+      item(210 + index, index < 5, { trainingType: 'solver-benchmark', solverCorpusRole: 'holdout' }),
+    ),
   ];
   const report = evaluateLearningEffectiveness(history, windows);
   assert.equal(report.observationalOnly, true);
@@ -39,8 +43,12 @@ test('effectiveness separates baseline/training/followup and reports observation
 
 test('effectiveness tracks transfer improvement without external hand evidence', () => {
   const history: HistoryItem[] = [
-    ...Array.from({ length: 6 }, (_, index) => item(20 + index, index < 2, { trainingType: 'transfer', isTransferTest: true })),
-    ...Array.from({ length: 6 }, (_, index) => item(220 + index, index < 5, { trainingType: 'transfer', isTransferTest: true })),
+    ...Array.from({ length: 6 }, (_, index) =>
+      item(20 + index, index < 2, { trainingType: 'transfer', isTransferTest: true }),
+    ),
+    ...Array.from({ length: 6 }, (_, index) =>
+      item(220 + index, index < 5, { trainingType: 'transfer', isTransferTest: true }),
+    ),
   ];
   const report = evaluateLearningEffectiveness(history, windows);
   assert.equal(report.windows[0].transferAttempts, 6);

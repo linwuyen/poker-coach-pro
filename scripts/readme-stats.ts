@@ -11,7 +11,12 @@ import { buildGeneratedVariantPool } from '../src/learning-engine/variantGenerat
 import { POKERBENCH_FILES } from '../src/solver-data/pokerbench';
 import { heldOutTurnAssessments } from '../src/teaching/heldOutTurnAssessments';
 import { practicalCurriculum } from '../src/teaching/practicalCurriculum';
-import { coreScenarios, curatedTeachingVariants, scenarios, semanticTeachingScenarios } from '../src/teaching/scenarioCatalog';
+import {
+  coreScenarios,
+  curatedTeachingVariants,
+  scenarios,
+  semanticTeachingScenarios,
+} from '../src/teaching/scenarioCatalog';
 import { tournamentTrainingScenarios } from '../src/teaching/tournamentMathScenarios';
 
 const README = 'README.md';
@@ -19,15 +24,22 @@ const START = '<!-- stats:start -->';
 const END = '<!-- stats:end -->';
 
 const declaredFamilies = new Set(
-  [...coreScenarios, ...semanticTeachingScenarios, ...tournamentTrainingScenarios, ...practicalCurriculum, ...heldOutTurnAssessments]
-    .map(item => item.decisionFamilyId || item.id),
+  [
+    ...coreScenarios,
+    ...semanticTeachingScenarios,
+    ...tournamentTrainingScenarios,
+    ...practicalCurriculum,
+    ...heldOutTurnAssessments,
+  ].map(item => item.decisionFamilyId || item.id),
 );
 const variants = buildGeneratedVariantPool(coreScenarios, 6);
 // Default preferences, PokerBench not loaded: what a new player can always practise offline.
 const offlinePool = buildInfiniteCandidatePool(scenarios, variants, [], [], 0);
 
 function track(name: TrainingTrack) {
-  const pool = offlinePool.filter(item => item.kind === 'scenario' && scenarioMatchesTrainingTrack(item.scenario, name, DEFAULT_PLAYER_PROFILE));
+  const pool = offlinePool.filter(
+    item => item.kind === 'scenario' && scenarioMatchesTrainingTrack(item.scenario, name, DEFAULT_PLAYER_PROFILE),
+  );
   return { hands: pool.length, families: new Set(pool.map(item => item.familyId)).size };
 }
 
@@ -39,11 +51,20 @@ const rows: Array<[string, string]> = [
   ['宣告題族', String(declaredFamilies.size)],
   ['核心情境', String(coreScenarios.length)],
   ['花色同構重現', String(curatedTeachingVariants.length)],
-  ['Cash 精確算術題／獨立數值輸入', `${semanticTeachingScenarios.length} / ${new Set(semanticTeachingScenarios.map(item => item.steps[0].description)).size}`],
-  ['策略課：Cash／MTT', `${practicalCurriculum.filter(item => !isTournament(item.type)).length} / ${practicalCurriculum.filter(item => isTournament(item.type)).length}`],
+  [
+    'Cash 精確算術題／獨立數值輸入',
+    `${semanticTeachingScenarios.length} / ${new Set(semanticTeachingScenarios.map(item => item.steps[0].description)).size}`,
+  ],
+  [
+    '策略課：Cash／MTT',
+    `${practicalCurriculum.filter(item => !isTournament(item.type)).length} / ${practicalCurriculum.filter(item => isTournament(item.type)).length}`,
+  ],
   ['MTT 效用算術練習', String(tournamentTrainingScenarios.length)],
   ['花色置換變式', String(variants.length)],
-  ['PokerBench 資料列：翻前／翻後', `${POKERBENCH_FILES.preflop.rows.toLocaleString('en-US')} / ${POKERBENCH_FILES.postflop.rows.toLocaleString('en-US')}`],
+  [
+    'PokerBench 資料列：翻前／翻後',
+    `${POKERBENCH_FILES.preflop.rows.toLocaleString('en-US')} / ${POKERBENCH_FILES.postflop.rows.toLocaleString('en-US')}`,
+  ],
   ['未標桌型、不進訓練池的情境', String(scenarios.filter(item => !item.tableSize).length)],
   ['預設偏好、未載入 PokerBench 時可練：Cash', `${cash.hands} 手／${cash.families} 題族`],
   ['預設偏好、未載入 PokerBench 時可練：MTT', `${tournament.hands} 手／${tournament.families} 題族`],

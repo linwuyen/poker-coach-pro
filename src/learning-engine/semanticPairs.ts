@@ -50,15 +50,22 @@ function semanticDimensions(row: PokerBenchRow): SemanticDimension[] {
 
 function dimensionValue(row: PokerBenchRow, dimension: SemanticDimension): string {
   switch (dimension) {
-    case 'holding': return canonicalHolding(row.holding);
-    case 'position': return row.heroPosition.toUpperCase();
-    case 'bet-size': return `${Math.round(row.potSize * 10) / 10}bb`;
-    case 'action-line': return row.split === 'preflop'
-      ? normalizeText(row.prevLine)
-      : `${normalizeText(row.preflopAction)} -> ${normalizeText(row.postflopAction)}`;
-    case 'board': return row.split === 'postflop' ? `${boardKey(row)} (${boardTexture(row)})` : '';
-    case 'street': return row.split === 'postflop' ? row.evaluationAt : 'Preflop';
-    case 'aggressor': return row.split === 'postflop' ? row.aggressorPosition.toUpperCase() : '';
+    case 'holding':
+      return canonicalHolding(row.holding);
+    case 'position':
+      return row.heroPosition.toUpperCase();
+    case 'bet-size':
+      return `${Math.round(row.potSize * 10) / 10}bb`;
+    case 'action-line':
+      return row.split === 'preflop'
+        ? normalizeText(row.prevLine)
+        : `${normalizeText(row.preflopAction)} -> ${normalizeText(row.postflopAction)}`;
+    case 'board':
+      return row.split === 'postflop' ? `${boardKey(row)} (${boardTexture(row)})` : '';
+    case 'street':
+      return row.split === 'postflop' ? row.evaluationAt : 'Preflop';
+    case 'aggressor':
+      return row.split === 'postflop' ? row.aggressorPosition.toUpperCase() : '';
   }
 }
 
@@ -105,10 +112,17 @@ function invariantSignature(row: PokerBenchRow, dimension: SemanticDimension): s
 }
 
 function validRow(row: PokerBenchRow): boolean {
-  return Boolean(row.correctDecision && row.availableMoves.length >= 2 && row.availableMoves.some(move => normalizeDecision(move) === normalizeDecision(row.correctDecision)));
+  return Boolean(
+    row.correctDecision &&
+    row.availableMoves.length >= 2 &&
+    row.availableMoves.some(move => normalizeDecision(move) === normalizeDecision(row.correctDecision)),
+  );
 }
 
-export function buildSemanticDecisionPairs(rows: PokerBenchRow[], options: SemanticPairOptions = {}): SemanticDecisionPair[] {
+export function buildSemanticDecisionPairs(
+  rows: PokerBenchRow[],
+  options: SemanticPairOptions = {},
+): SemanticDecisionPair[] {
   const limit = options.limit ?? 120;
   const role = options.role ?? 'training';
   const roleOf = options.roleOf ?? solverCorpusRole;
@@ -119,12 +133,22 @@ export function buildSemanticDecisionPairs(rows: PokerBenchRow[], options: Seman
   const pairs: SemanticDecisionPair[] = [];
   const usedPairKeys = new Set<string>();
 
-  for (const dimension of ['holding', 'position', 'bet-size', 'action-line', 'board', 'street', 'aggressor'] as SemanticDimension[]) {
+  for (const dimension of [
+    'holding',
+    'position',
+    'bet-size',
+    'action-line',
+    'board',
+    'street',
+    'aggressor',
+  ] as SemanticDimension[]) {
     const groups = new Map<string, PokerBenchRow[]>();
-    eligible.filter(row => semanticDimensions(row).includes(dimension)).forEach(row => {
-      const signature = invariantSignature(row, dimension);
-      groups.set(signature, [...(groups.get(signature) || []), row]);
-    });
+    eligible
+      .filter(row => semanticDimensions(row).includes(dimension))
+      .forEach(row => {
+        const signature = invariantSignature(row, dimension);
+        groups.set(signature, [...(groups.get(signature) || []), row]);
+      });
 
     for (const group of groups.values()) {
       if (group.length < 2) continue;

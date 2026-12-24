@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 
-assert.equal(existsSync('src/App.tsx'), false, 'Retired legacy src/App.tsx must not return to the production repository.');
+assert.equal(
+  existsSync('src/App.tsx'),
+  false,
+  'Retired legacy src/App.tsx must not return to the production repository.',
+);
 
 const main = readFileSync('src/main.tsx', 'utf8');
 assert.match(main, /import AppV2 from ['"]\.\/app\/AppV2['"];/, 'Production entry must stay on AppV2.');
@@ -18,12 +22,26 @@ for (const route of retiredRuntimeRoutes) {
 }
 
 const readme = readFileSync('README.md', 'utf8');
-assert.match(readme, /Hand History 匯入已退出產品 runtime/, 'README must keep the no-HH-runtime product boundary explicit.');
-assert.match(readme, /Infinite Hand Generator 才是產品主入口/, 'README must keep Infinite Hand Generator as the primary product entry.');
+assert.match(
+  readme,
+  /Hand History 匯入已退出產品 runtime/,
+  'README must keep the no-HH-runtime product boundary explicit.',
+);
+assert.match(
+  readme,
+  /Infinite Hand Generator 才是產品主入口/,
+  'README must keep Infinite Hand Generator as the primary product entry.',
+);
 
-console.log(JSON.stringify({
-  productionEntry: 'src/app/AppV2.tsx',
-  retiredLegacyAppPresent: false,
-  retiredRuntimeRoutes,
-  productBoundary: 'Infinite Hand Generator; no real-game HH runtime',
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      productionEntry: 'src/app/AppV2.tsx',
+      retiredLegacyAppPresent: false,
+      retiredRuntimeRoutes,
+      productBoundary: 'Infinite Hand Generator; no real-game HH runtime',
+    },
+    null,
+    2,
+  ),
+);

@@ -4,7 +4,12 @@ import { historySkillIds } from '../learning-engine/skillGraph';
 
 export const HISTORY_KEY = 'poker_training_history_v6';
 const HISTORY_WRITE_LOCK = `${HISTORY_KEY}:exclusive-write`;
-const LEGACY_HISTORY_KEYS = ['poker_training_history_v5', 'poker_training_history_v4', 'poker_training_history_v3', 'poker_training_history_v2'];
+const LEGACY_HISTORY_KEYS = [
+  'poker_training_history_v5',
+  'poker_training_history_v4',
+  'poker_training_history_v3',
+  'poker_training_history_v2',
+];
 
 type HistoryLockManager = {
   request<T>(name: string, options: { mode: 'exclusive' }, callback: () => T | Promise<T>): Promise<T>;
@@ -13,7 +18,7 @@ type HistoryLockManager = {
 const normalize = (item: HistoryItem, index: number): HistoryItem => {
   const timestamp = Number.isFinite(item.timestamp) ? item.timestamp : Date.now();
   const score = Number.isFinite(item.score) ? item.score : 0;
-  const correct = item.correct ?? (score >= 8);
+  const correct = item.correct ?? score >= 8;
   const normalized: HistoryItem = {
     ...item,
     schemaVersion: 6,
@@ -51,12 +56,14 @@ export function loadHistory(): HistoryItem[] {
       return migrated;
     }
     return [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 export function upsertHistoryItem(items: HistoryItem[], item: HistoryItem): HistoryItem[] {
   const index = item.attemptId ? items.findIndex(existing => existing.attemptId === item.attemptId) : -1;
-  return index >= 0 ? items.map((existing, itemIndex) => itemIndex === index ? item : existing) : [...items, item];
+  return index >= 0 ? items.map((existing, itemIndex) => (itemIndex === index ? item : existing)) : [...items, item];
 }
 
 export function mergeHistorySnapshots(latest: HistoryItem[], incoming: HistoryItem[]): HistoryItem[] {
@@ -93,7 +100,9 @@ function mutateHistory(mutator: (latest: HistoryItem[]) => HistoryItem[]): Histo
  * persistence observe one exclusive snapshot. If Web Locks is unavailable, callers
  * fail closed rather than silently weakening evaluation isolation.
  */
-export async function updateHistoryExclusive(mutator: (latest: HistoryItem[]) => HistoryItem[]): Promise<HistoryItem[]> {
+export async function updateHistoryExclusive(
+  mutator: (latest: HistoryItem[]) => HistoryItem[],
+): Promise<HistoryItem[]> {
   const locks = historyLocks();
   if (!locks?.request) throw new Error('Exclusive history locking is unavailable in this browser.');
   return locks.request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, () => mutateHistory(mutator));
@@ -105,7 +114,9 @@ export async function updateHistoryExclusive(mutator: (latest: HistoryItem[]) =>
  * browsers may fall back to the synchronous local write; Hidden Exam itself never
  * uses this fallback and therefore remains fail-closed without Web Locks.
  */
-export async function updateHistoryCoordinated(mutator: (latest: HistoryItem[]) => HistoryItem[]): Promise<HistoryItem[]> {
+export async function updateHistoryCoordinated(
+  mutator: (latest: HistoryItem[]) => HistoryItem[],
+): Promise<HistoryItem[]> {
   const locks = historyLocks();
   if (!locks?.request) return mutateHistory(mutator);
   return locks.request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, () => mutateHistory(mutator));
@@ -120,8 +131,13 @@ export async function persistHistoryItems(items: HistoryItem[]): Promise<History
   return updateHistoryCoordinated(latest => mergeHistorySnapshots(latest, items));
 }
 
-export function clearHistory(): void { localStorage.removeItem(HISTORY_KEY); LEGACY_HISTORY_KEYS.forEach(key => localStorage.removeItem(key)); }
-export function createAttemptId(): string { return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`; }
+export function clearHistory(): void {
+  localStorage.removeItem(HISTORY_KEY);
+  LEGACY_HISTORY_KEYS.forEach(key => localStorage.removeItem(key));
+}
+export function createAttemptId(): string {
+  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 export function getReviewSchedule(
   score: number,
@@ -138,27 +154,67 @@ export function getReviewSchedule(
   if (confidence && confidence <= 2) return { nextReviewAt: now + 86400000, reviewIntervalDays: 1 };
   // Rehearsal before the scheduled retrieval is due provides no new evidence
   // of retention. Keep its deadline instead of postponing it on every replay.
-  if (previous && isHistoryCorrect(previous) && typeof previous.nextReviewAt === 'number' && previous.nextReviewAt > now) {
+  if (
+    previous &&
+    isHistoryCorrect(previous) &&
+    typeof previous.nextReviewAt === 'number' &&
+    previous.nextReviewAt > now
+  ) {
     return { nextReviewAt: previous.nextReviewAt, reviewIntervalDays: previous.reviewIntervalDays };
   }
   const previousDays = previous?.reviewIntervalDays || 0;
-  const baseDays = previousDays < 1 ? 1 : previousDays < 3 ? 3 : previousDays < 7 ? 7 : Math.min(60, Math.round(previousDays * 1.8));
+  const baseDays =
+    previousDays < 1 ? 1 : previousDays < 3 ? 3 : previousDays < 7 ? 7 : Math.min(60, Math.round(previousDays * 1.8));
   const multiplier = confidence === 4 ? 1.35 : 1;
   const days = Math.max(1, Math.min(60, Math.round(baseDays * multiplier)));
   return { nextReviewAt: now + days * 86400000, reviewIntervalDays: days };
 }
 
-export interface TrainingBackup { version: 6; exportedAt: string; history: HistoryItem[]; starredIds: string[]; playerProfile?: PlayerProfile; }
-export function makeTrainingBackup(history: HistoryItem[], starredIds: string[], playerProfile?: PlayerProfile): TrainingBackup { return { version: 6, exportedAt: new Date().toISOString(), history: history.map(normalize), starredIds, playerProfile }; }
-export function exportTrainingData(history: HistoryItem[], starredIds: string[], playerProfile?: PlayerProfile): void {
-  const blob = new Blob([JSON.stringify(makeTrainingBackup(history, starredIds, playerProfile), null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `poker-coach-backup-${new Date().toISOString().slice(0, 10)}.json`; link.click(); URL.revokeObjectURL(url);
+export interface TrainingBackup {
+  version: 6;
+  exportedAt: string;
+  history: HistoryItem[];
+  starredIds: string[];
+  playerProfile?: PlayerProfile;
 }
-export async function importTrainingData(file: File): Promise<{ history: HistoryItem[]; starredIds: string[]; playerProfile?: PlayerProfile }> {
-  const parsed = JSON.parse(await file.text()) as { version?: number; history?: HistoryItem[]; starredIds?: unknown[]; playerProfile?: PlayerProfile };
+export function makeTrainingBackup(
+  history: HistoryItem[],
+  starredIds: string[],
+  playerProfile?: PlayerProfile,
+): TrainingBackup {
+  return {
+    version: 6,
+    exportedAt: new Date().toISOString(),
+    history: history.map(normalize),
+    starredIds,
+    playerProfile,
+  };
+}
+export function exportTrainingData(history: HistoryItem[], starredIds: string[], playerProfile?: PlayerProfile): void {
+  const blob = new Blob([JSON.stringify(makeTrainingBackup(history, starredIds, playerProfile), null, 2)], {
+    type: 'application/json',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `poker-coach-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+export async function importTrainingData(
+  file: File,
+): Promise<{ history: HistoryItem[]; starredIds: string[]; playerProfile?: PlayerProfile }> {
+  const parsed = JSON.parse(await file.text()) as {
+    version?: number;
+    history?: HistoryItem[];
+    starredIds?: unknown[];
+    playerProfile?: PlayerProfile;
+  };
   if (!parsed || !Array.isArray(parsed.history)) throw new Error('Invalid Poker Coach backup file.');
   const history = parsed.history.map(normalize);
-  const starredIds = Array.isArray(parsed.starredIds) ? parsed.starredIds.filter((id: unknown): id is string => typeof id === 'string') : [];
+  const starredIds = Array.isArray(parsed.starredIds)
+    ? parsed.starredIds.filter((id: unknown): id is string => typeof id === 'string')
+    : [];
   await updateHistoryCoordinated(() => history);
   localStorage.setItem('poker_starred_ids', JSON.stringify(starredIds));
   return { history, starredIds, playerProfile: parsed.playerProfile };

@@ -41,8 +41,13 @@ function exam(session: string, startedAt: number, completedAt: number, loss: num
 }
 
 test('ordinary solver-corpus transfer practice remains training, not evaluation', () => {
-  const training = item({ trainingType:'solver-corpus', solverCorpusRole:'training', isTransferTest:true });
-  const holdout = item({ trainingType:'solver-benchmark', solverCorpusRole:'holdout', isTransferTest:true, examMode:true });
+  const training = item({ trainingType: 'solver-corpus', solverCorpusRole: 'training', isTransferTest: true });
+  const holdout = item({
+    trainingType: 'solver-benchmark',
+    solverCorpusRole: 'holdout',
+    isTransferTest: true,
+    examMode: true,
+  });
   assert.equal(isEvaluationAttempt(training), false);
   assert.equal(isEvaluationAttempt(holdout), true);
 });
@@ -51,14 +56,14 @@ test('solver-corpus dwell contributes to Learning ROI between completed exams', 
   const history: HistoryItem[] = [
     exam('exam-a', 0.5 * HOUR, 1.0 * HOUR, 0.8),
     item({
-      attemptId:'solver-training',
-      trainingType:'solver-corpus',
-      solverCorpusRole:'training',
-      isTransferTest:true,
-      timestamp:2 * HOUR,
-      trainingDwellMs:HOUR,
-      trainingDwellStartedAt:1.5 * HOUR,
-      trainingDwellCompletedAt:2.5 * HOUR,
+      attemptId: 'solver-training',
+      trainingType: 'solver-corpus',
+      solverCorpusRole: 'training',
+      isTransferTest: true,
+      timestamp: 2 * HOUR,
+      trainingDwellMs: HOUR,
+      trainingDwellStartedAt: 1.5 * HOUR,
+      trainingDwellCompletedAt: 2.5 * HOUR,
     }),
     exam('exam-b', 3.0 * HOUR, 3.5 * HOUR, 0.3),
   ];

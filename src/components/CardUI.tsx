@@ -19,7 +19,9 @@ export const CardUI: React.FC<CardUIProps> = ({ card, hidden, size = 'lg' }) => 
 
   if (hidden || !card) {
     return (
-      <div className={`${widthClass} bg-slate-800/50 border border-slate-700 border-dashed ${paddingClass} flex items-center justify-center`}>
+      <div
+        className={`${widthClass} bg-slate-800/50 border border-slate-700 border-dashed ${paddingClass} flex items-center justify-center`}
+      >
         <div className={`text-slate-700 font-bold ${isSm ? 'text-lg' : 'text-2xl'}`}>?</div>
       </div>
     );
@@ -31,8 +33,15 @@ export const CardUI: React.FC<CardUIProps> = ({ card, hidden, size = 'lg' }) => 
   const cardCode = `${card.rank}${SUIT_CODE[card.suit]}`;
 
   return (
-    <div data-card-code={cardCode} aria-label={cardCode} className={`${widthClass} bg-white ${paddingClass} shadow-xl ${borderClass} flex flex-col items-center justify-between`}>
-      <span className={`${textColor} font-bold ${rankClass} self-start leading-none`}>{card.rank}{suitSymbol}</span>
+    <div
+      data-card-code={cardCode}
+      aria-label={cardCode}
+      className={`${widthClass} bg-white ${paddingClass} shadow-xl ${borderClass} flex flex-col items-center justify-between`}
+    >
+      <span className={`${textColor} font-bold ${rankClass} self-start leading-none`}>
+        {card.rank}
+        {suitSymbol}
+      </span>
       <span className={`${textColor} ${suitClass} leading-none`}>{suitSymbol}</span>
     </div>
   );

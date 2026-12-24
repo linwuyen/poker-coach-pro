@@ -64,18 +64,23 @@ export function validatePopulationCohort(input: PopulationCohort): PopulationCoh
   if (![from, to, generated].every(Number.isFinite) || from > to || generated < to) {
     throw new Error(`${input.id}: invalid population observation/generated dates.`);
   }
-  if (!Array.isArray(input.metrics) || !input.metrics.length) throw new Error(`${input.id}: at least one measured metric is required.`);
+  if (!Array.isArray(input.metrics) || !input.metrics.length)
+    throw new Error(`${input.id}: at least one measured metric is required.`);
   const ids = new Set<string>();
   input.metrics.forEach(metric => {
-    if (!metric.id || !metric.label || ids.has(metric.id)) throw new Error(`${input.id}: population metric ids must be unique and non-empty.`);
+    if (!metric.id || !metric.label || ids.has(metric.id))
+      throw new Error(`${input.id}: population metric ids must be unique and non-empty.`);
     ids.add(metric.id);
     if (!finiteNonNegative(metric.numerator) || !Number.isFinite(metric.denominator) || metric.denominator <= 0) {
       throw new Error(`${input.id}:${metric.id} numerator/denominator must be finite counts.`);
     }
-    if (metric.numerator > metric.denominator) throw new Error(`${input.id}:${metric.id} numerator cannot exceed denominator.`);
-    if (!Number.isFinite(metric.rate) || metric.rate < 0 || metric.rate > 1) throw new Error(`${input.id}:${metric.id} rate must be in [0,1].`);
+    if (metric.numerator > metric.denominator)
+      throw new Error(`${input.id}:${metric.id} numerator cannot exceed denominator.`);
+    if (!Number.isFinite(metric.rate) || metric.rate < 0 || metric.rate > 1)
+      throw new Error(`${input.id}:${metric.id} rate must be in [0,1].`);
     const observed = metric.numerator / metric.denominator;
-    if (Math.abs(observed - metric.rate) > 0.0005) throw new Error(`${input.id}:${metric.id} rate must agree with numerator/denominator.`);
+    if (Math.abs(observed - metric.rate) > 0.0005)
+      throw new Error(`${input.id}:${metric.id} rate must agree with numerator/denominator.`);
   });
   return JSON.parse(JSON.stringify(input)) as PopulationCohort;
 }
@@ -84,8 +89,9 @@ export function importPopulationRegistry(
   raw: string | PopulationRegistryEnvelope,
   existing: PopulationCohort[] = [],
 ): { cohorts: PopulationCohort[]; warnings: string[] } {
-  const envelope = typeof raw === 'string' ? JSON.parse(raw) as PopulationRegistryEnvelope : raw;
-  if (!envelope || envelope.schemaVersion !== 1 || !Array.isArray(envelope.cohorts)) throw new Error('Invalid population registry envelope.');
+  const envelope = typeof raw === 'string' ? (JSON.parse(raw) as PopulationRegistryEnvelope) : raw;
+  if (!envelope || envelope.schemaVersion !== 1 || !Array.isArray(envelope.cohorts))
+    throw new Error('Invalid population registry envelope.');
   const byKey = new Map(existing.map(cohort => [`${cohort.id}@${cohort.version}`, cohort]));
   const imported: PopulationCohort[] = [];
   const warnings: string[] = [];
@@ -94,7 +100,8 @@ export function importPopulationRegistry(
     const key = `${cohort.id}@${cohort.version}`;
     const previous = byKey.get(key);
     if (previous) {
-      if (JSON.stringify(previous) !== JSON.stringify(cohort)) throw new Error(`${key} is immutable; publish a new version.`);
+      if (JSON.stringify(previous) !== JSON.stringify(cohort))
+        throw new Error(`${key} is immutable; publish a new version.`);
       warnings.push(`${key} already exists and was skipped.`);
       return;
     }
@@ -120,5 +127,9 @@ export function findPopulationCohorts(
   cohorts: PopulationCohort[],
   query: Partial<Pick<PopulationCohort, 'site' | 'stake' | 'game' | 'tableSize' | 'population'>>,
 ): PopulationCohort[] {
-  return cohorts.filter(cohort => Object.entries(query).every(([key, value]) => value === undefined || cohort[key as keyof PopulationCohort] === value));
+  return cohorts.filter(cohort =>
+    Object.entries(query).every(
+      ([key, value]) => value === undefined || cohort[key as keyof PopulationCohort] === value,
+    ),
+  );
 }

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { coreScenarios, curatedTeachingVariants, scenarios, semanticTeachingScenarios } from '../src/teaching/scenarioCatalog';
+import {
+  coreScenarios,
+  curatedTeachingVariants,
+  scenarios,
+  semanticTeachingScenarios,
+} from '../src/teaching/scenarioCatalog';
 import { validateScenarios } from '../src/utils/validateScenarios';
 
 test('the bank has 206 declared families without counting cosmetic or table aliases twice', () => {
@@ -23,5 +28,10 @@ test('exact-math semantic catalog contains real decision-boundary flips, not sui
   const bluffBest = new Set(bluffs.map(scenario => scenario.steps[0].feedbacks.Check?.bestAction));
   assert.ok(bluffBest.has('Check'));
   assert.ok([...bluffBest].some(action => action && action !== 'Check'));
-  assert.ok(semanticTeachingScenarios.every(scenario => scenario.steps[0].feedbacks[scenario.steps[0].options[0]]?.evidence?.sourceConfidence === 'exact-math'));
+  assert.ok(
+    semanticTeachingScenarios.every(
+      scenario =>
+        scenario.steps[0].feedbacks[scenario.steps[0].options[0]]?.evidence?.sourceConfidence === 'exact-math',
+    ),
+  );
 });

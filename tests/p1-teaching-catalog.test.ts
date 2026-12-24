@@ -19,8 +19,16 @@ test('curated variants preserve best actions while changing physical suit identi
   assert.ok(source);
   assert.notEqual(variant.id, source!.id);
   assert.deepEqual(
-    variant.steps.map(step => Object.values(step.feedbacks).filter(Boolean).map(feedback => feedback!.bestAction)),
-    source!.steps.map(step => Object.values(step.feedbacks).filter(Boolean).map(feedback => feedback!.bestAction)),
+    variant.steps.map(step =>
+      Object.values(step.feedbacks)
+        .filter(Boolean)
+        .map(feedback => feedback!.bestAction),
+    ),
+    source!.steps.map(step =>
+      Object.values(step.feedbacks)
+        .filter(Boolean)
+        .map(feedback => feedback!.bestAction),
+    ),
   );
   assert.notDeepEqual(variant.holeCards, source!.holeCards);
 });

@@ -38,17 +38,19 @@ export function buildCalibrationReport(history: HistoryItem[]): CalibrationRepor
     };
   });
 
-  if (!usable.length) return { bins, expectedCalibrationError: 0, overconfidence: 0, underconfidence: 0, label: 'insufficient-data' };
-  const expectedCalibrationError = bins.reduce((sum, bin) => sum + Math.abs(bin.gap) * bin.count / usable.length, 0);
-  const overconfidence = bins.reduce((sum, bin) => sum + Math.max(0, -bin.gap) * bin.count / usable.length, 0);
-  const underconfidence = bins.reduce((sum, bin) => sum + Math.max(0, bin.gap) * bin.count / usable.length, 0);
-  const label = expectedCalibrationError <= 0.08
-    ? 'well-calibrated'
-    : overconfidence > underconfidence * 1.2
-      ? 'overconfident'
-      : underconfidence > overconfidence * 1.2
-        ? 'underconfident'
-        : 'well-calibrated';
+  if (!usable.length)
+    return { bins, expectedCalibrationError: 0, overconfidence: 0, underconfidence: 0, label: 'insufficient-data' };
+  const expectedCalibrationError = bins.reduce((sum, bin) => sum + (Math.abs(bin.gap) * bin.count) / usable.length, 0);
+  const overconfidence = bins.reduce((sum, bin) => sum + (Math.max(0, -bin.gap) * bin.count) / usable.length, 0);
+  const underconfidence = bins.reduce((sum, bin) => sum + (Math.max(0, bin.gap) * bin.count) / usable.length, 0);
+  const label =
+    expectedCalibrationError <= 0.08
+      ? 'well-calibrated'
+      : overconfidence > underconfidence * 1.2
+        ? 'overconfident'
+        : underconfidence > overconfidence * 1.2
+          ? 'underconfident'
+          : 'well-calibrated';
   return {
     bins,
     expectedCalibrationError: Math.round(expectedCalibrationError * 1000) / 1000,

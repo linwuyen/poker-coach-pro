@@ -40,7 +40,10 @@ test('generated scenario analysis context stays atomic with the live decision', 
 
   assert.equal(context.scenarioId, 'gen-8-iso-13');
   assert.equal(context.startingHand, 'KQs');
-  assert.deepEqual(context.heroCards.map(card => card[0]), ['K', 'Q']);
+  assert.deepEqual(
+    context.heroCards.map(card => card[0]),
+    ['K', 'Q'],
+  );
   assert.equal(context.street, 'River');
   assert.equal(context.boardCards.length, 5);
   assert.equal(context.effectiveStackBB, 50);
@@ -55,6 +58,9 @@ test('scenario tools receive live context and equity remounts on ctx hash change
   const routerSource = readFileSync('src/main.tsx', 'utf8');
 
   assert.match(sessionSource, /buildScenarioAnalysisContext\(scenario, step, currentItem, feedback\)/);
-  assert.match(sessionSource, /<AdvancedToolLinks tournament=\{scenario\.type === 'Tournament'\} context=\{analysisContext\} \/>/);
+  assert.match(
+    sessionSource,
+    /<AdvancedToolLinks tournament=\{scenario\.type === 'Tournament'\} context=\{analysisContext\} \/>/,
+  );
   assert.match(routerSource, /<EquityWorkbench key=\{route\} onExit=\{exitLab\} \/>/);
 });

@@ -7,7 +7,11 @@ const strength = (hole: string, board: string) => evaluateHandStrength(parseCard
 const draws = (hole: string, board: string) => analyzeHandMath(parseCardsText(hole), parseCardsText(board));
 
 test('a pair supplied entirely by the board is not Hero top, middle or bottom pair', () => {
-  for (const [hole, board] of [['Td 9s', 'Jc Jh 4s'], ['Ah Qd', 'Jc Jh Ks'], ['Ah Qd', '2c 2h Ks']]) {
+  for (const [hole, board] of [
+    ['Td 9s', 'Jc Jh 4s'],
+    ['Ah Qd', 'Jc Jh Ks'],
+    ['Ah Qd', '2c 2h Ks'],
+  ]) {
     const result = strength(hole, board);
     assert.equal(result.level, 2);
     assert.match(result.name, /公共牌.*一對|Board Pair/i);
@@ -24,13 +28,15 @@ test('playing the board compares every best-five tiebreaker and discards unused 
     ['2h 3d', 'Ah Kh Qh Jh 9h'],
     ['8c 7d', 'Ac Kd Qh Js Tc'],
     ['2c 3d', 'Ah As Ad Ac Kd'],
-  ]) assert.match(strength(hole, board).name, /Playing the board/i, `${hole} / ${board}`);
+  ])
+    assert.match(strength(hole, board).name, /Playing the board/i, `${hole} / ${board}`);
   for (const [hole, board] of [
     ['Ad 9s', 'Kc Kd Qc Qh 2s'],
     ['Th 3d', 'Ah Kh Qh Jh 9h'],
     ['Tc 2d', '9c 8d 7h 6s 5c'],
     ['Ac 3d', 'Kh Ks Kd Kc 2d'],
-  ]) assert.doesNotMatch(strength(hole, board).name, /Playing the board/i, `${hole} / ${board}`);
+  ])
+    assert.doesNotMatch(strength(hole, board).name, /Playing the board/i, `${hole} / ${board}`);
   assert.equal(strength('Ah Ad', 'As Kh Kd Kc 2s').level, 7, 'two triplets use the higher trips in a full house');
 });
 
