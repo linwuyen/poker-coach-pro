@@ -334,7 +334,7 @@ function prepareFgsNode(
   if (probabilities.some(value => typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1)) {
     throw new Error(`FGS children of ${node.id} require finite probabilities in [0,1].`);
   }
-  const totalProbability = probabilities.reduce((sum, value) => sum + (value || 0), 0);
+  const totalProbability = probabilities.reduce<number>((sum, value) => sum + (value || 0), 0);
   if (Math.abs(totalProbability - 1) > 1e-6) throw new Error(`FGS children of ${node.id} probabilities must sum to 1.`);
   const preparedChildren = children.map(child => prepareFgsNode(child, players, work, accumulator, ids, depth + 1, maxNodes));
   accumulator.objects.delete(node);

@@ -83,6 +83,7 @@ function sameBoard(a: string[], b: string[]): boolean {
 /** Exact-only automated lookup. Zero or multiple matching verified nodes both resolve to Unknown. */
 export function findExactVerifiedPostflopNode(nodes: PostflopTruthNode[], query: PostflopTruthQuery): PostflopTruthNode | undefined {
   if (!query.heroCards || !query.board || !query.preflopLine || !query.streetLine) return undefined;
+  const { board, preflopLine, streetLine } = query;
   let combo: string;
   try { combo = canonicalHoleCombo(query.heroCards); } catch { return undefined; }
   const matches = nodes.filter(node => {
@@ -95,8 +96,8 @@ export function findExactVerifiedPostflopNode(nodes: PostflopTruthNode[], query:
     if (!sameNumber(c.potBB, query.potBB, 0.05)) return false;
     if (!sameNumber(c.spr, query.spr, 0.03)) return false;
     if (!sameNumber(c.toCallBB, query.toCallBB, 0.05)) return false;
-    if (!sameBoard(c.board, query.board)) return false;
-    if (!sameLine(c.preflopLine, query.preflopLine) || !sameLine(c.streetLine, query.streetLine)) return false;
+    if (!sameBoard(c.board, board)) return false;
+    if (!sameLine(c.preflopLine, preflopLine) || !sameLine(c.streetLine, streetLine)) return false;
     if (query.lastAggressorPosition !== c.lastAggressorPosition) return false;
     if (!sameNumber(c.rakePercent, query.rakePercent, 0.1) || !sameNumber(c.rakeCapBB, query.rakeCapBB, 0.1)) return false;
     if ((query.forcedBetKey || undefined) !== (c.forcedBetKey || undefined)) return false;

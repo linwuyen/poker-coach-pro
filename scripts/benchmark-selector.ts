@@ -8,8 +8,9 @@ import { HistoryItem } from '../src/types';
 const POLICY = 'adaptive-heuristic-v2-error-pressure';
 const now = 1_800_000_000_000;
 const pool = buildInfiniteCandidatePool(scenarios, buildGeneratedVariantPool(coreScenarios, 6), []);
-const candidate = pool.find(item => item.kind === 'scenario');
-if (!candidate || candidate.kind !== 'scenario') throw new Error('Selector benchmark requires one scenario candidate.');
+const found = pool.find(item => item.kind === 'scenario');
+if (!found || found.kind !== 'scenario') throw new Error('Selector benchmark requires one scenario candidate.');
+const candidate = found;
 
 function history(correct: boolean, count: number, due: boolean): HistoryItem[] {
   return Array.from({ length: count }, (_, index) => ({

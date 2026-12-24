@@ -7,8 +7,9 @@ import { coreScenarios, scenarios } from '../src/teaching/scenarioCatalog';
 import { HistoryItem } from '../src/types';
 
 const pool = buildInfiniteCandidatePool(scenarios, buildGeneratedVariantPool(coreScenarios, 6), []);
-const candidate = pool.find(item => item.kind === 'scenario');
-if (!candidate || candidate.kind !== 'scenario') throw new Error('Expected at least one scenario candidate.');
+const found = pool.find(item => item.kind === 'scenario');
+if (!found || found.kind !== 'scenario') throw new Error('Expected at least one scenario candidate.');
+const candidate = found;
 
 function attempts(correct: boolean, count: number, now: number, due: boolean): HistoryItem[] {
   return Array.from({ length: count }, (_, index) => ({
