@@ -71,8 +71,8 @@ If confidence was not collected, the system leaves it absent. It must never synt
 The live table draws from three evidence-safe mechanisms without exposing separate modes:
 
 ```text
-216 scenario inventory
-+ 528 strategy-equivalent variant inventory
+scenario inventory
++ strategy-equivalent variant inventory
 + PokerBench training-partition solver rows
             ↓
 truth + holdout gate

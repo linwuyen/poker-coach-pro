@@ -1,6 +1,9 @@
 import type { ActionType, Card, Feedback, Scenario } from '../types';
 
-const HERO: Card[] = [{ rank: 'A', suit: 'clubs' }, { rank: 'Q', suit: 'spades' }];
+const HERO: Card[] = [
+  { rank: 'A', suit: 'clubs' },
+  { rank: 'Q', suit: 'spades' },
+];
 const BOARD: Card[] = [
   { rank: 'K', suit: 'diamonds' },
   { rank: '9', suit: 'hearts' },
@@ -28,7 +31,9 @@ function exactFeedback(
     score: correct ? 10 : 2,
     bestAction,
     why,
-    conceptualError: correct ? '無；你用精確價格門檻做決策。' : '沒有用題目給定的 equity 與 call price 做 break-even 比較。',
+    conceptualError: correct
+      ? '無；你用精確價格門檻做決策。'
+      : '沒有用題目給定的 equity 與 call price 做 break-even 比較。',
     remember: '面對跟注價格：break-even equity = C/(P+C)。只比較給定 equity 與這個門檻。',
     nextStepId: 'next_hand',
     evidence: {
@@ -78,9 +83,10 @@ function evaluationPotOddsScenario(index: number): Scenario {
   const bestAction: ActionType = callEv >= 0 ? 'Call' : 'Fold';
   const bestEvBB = Math.max(0, callEv);
   const pct = (value: number) => `${(value * 100).toFixed(2)}%`;
-  const why = callEv >= 0
-    ? `Given equity ${pct(equity)} is above break-even ${pct(breakEven)}; Call EV = +${callEv.toFixed(3)}BB.`
-    : `Given equity ${pct(equity)} is below break-even ${pct(breakEven)}; Call EV = ${callEv.toFixed(3)}BB while Fold EV = 0BB.`;
+  const why =
+    callEv >= 0
+      ? `Given equity ${pct(equity)} is above break-even ${pct(breakEven)}; Call EV = +${callEv.toFixed(3)}BB.`
+      : `Given equity ${pct(equity)} is below break-even ${pct(breakEven)}; Call EV = ${callEv.toFixed(3)}BB while Fold EV = 0BB.`;
   const reversal = `若 showdown equity 跨過 ${pct(breakEven)}，最佳動作會在 Fold / Call 之間反轉。`;
   const sequence = Math.max(0, Math.trunc(index)) + 1;
 
@@ -102,21 +108,27 @@ function evaluationPotOddsScenario(index: number): Scenario {
     tableSize: '6max',
     benchmarkRole: 'holdout',
     situationIds: ['format.cash', 'street.river', 'math.pot-odds', 'evaluation.exact-ev'],
-    steps: [{
-      id: 'river-call',
-      street: 'River',
-      communityCards: BOARD.map(card => ({ ...card })),
-      description: `Pot before call ${potBeforeCall.toFixed(2)}BB · Call ${callCost.toFixed(2)}BB · Given equity ${pct(equity)}。`,
-      potSize: potBeforeCall,
-      options: ['Fold', 'Call'],
-      assumptions: ['Showdown equity 是題目提供的精確輸入。', 'Fold 的增量 EV = 0BB。', '此題只存在於 Hidden Exam evaluation generator，不進正常 training pool。'],
-      strategySource: 'Exact arithmetic from stated pot, call cost and equity; isolated evaluation generator.',
-      conceptIds: ['math.pot-odds', 'math.equity', 'decision.boundary'],
-      feedbacks: {
-        Fold: exactFeedback(bestAction, 'Fold', why, 0, bestEvBB, reversal),
-        Call: exactFeedback(bestAction, 'Call', why, callEv, bestEvBB, reversal),
+    steps: [
+      {
+        id: 'river-call',
+        street: 'River',
+        communityCards: BOARD.map(card => ({ ...card })),
+        description: `Pot before call ${potBeforeCall.toFixed(2)}BB · Call ${callCost.toFixed(2)}BB · Given equity ${pct(equity)}。`,
+        potSize: potBeforeCall,
+        options: ['Fold', 'Call'],
+        assumptions: [
+          'Showdown equity 是題目提供的精確輸入。',
+          'Fold 的增量 EV = 0BB。',
+          '此題只存在於 Hidden Exam evaluation generator，不進正常 training pool。',
+        ],
+        strategySource: 'Exact arithmetic from stated pot, call cost and equity; isolated evaluation generator.',
+        conceptIds: ['math.pot-odds', 'math.equity', 'decision.boundary'],
+        feedbacks: {
+          Fold: exactFeedback(bestAction, 'Fold', why, 0, bestEvBB, reversal),
+          Call: exactFeedback(bestAction, 'Call', why, callEv, bestEvBB, reversal),
+        },
       },
-    }],
+    ],
   };
 }
 

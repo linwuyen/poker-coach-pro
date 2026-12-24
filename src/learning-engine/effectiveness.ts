@@ -53,19 +53,26 @@ export function defaultEffectivenessWindows(now = Date.now()): EffectivenessWind
 
 function accuracy(items: HistoryItem[]): number | undefined {
   if (!items.length) return undefined;
-  return items.filter(isCorrect).length / items.length * 100;
+  return (items.filter(isCorrect).length / items.length) * 100;
 }
 
 function isHoldout(item: HistoryItem): boolean {
-  return item.trainingType === 'benchmark' || item.trainingType === 'solver-benchmark' || item.solverCorpusRole === 'holdout';
+  return (
+    item.trainingType === 'benchmark' || item.trainingType === 'solver-benchmark' || item.solverCorpusRole === 'holdout'
+  );
 }
 
 function isTrainingDecision(item: HistoryItem): boolean {
   return item.trainingType !== 'custom' && !isHoldout(item);
 }
 
-export function effectivenessWindowMetrics(history: HistoryItem[], window: EffectivenessWindow): EffectivenessWindowMetrics {
-  const items = history.filter(item => item.timestamp >= window.start && item.timestamp < window.end && item.trainingType !== 'custom');
+export function effectivenessWindowMetrics(
+  history: HistoryItem[],
+  window: EffectivenessWindow,
+): EffectivenessWindowMetrics {
+  const items = history.filter(
+    item => item.timestamp >= window.start && item.timestamp < window.end && item.trainingType !== 'custom',
+  );
   const inWindow = new Set(items);
   const holdout = firstAssessmentEvidence(history).filter(item => inWindow.has(item) && isHoldout(item));
   const transfer = firstTransferEvidence(history).filter(item => inWindow.has(item));
@@ -83,7 +90,11 @@ export function effectivenessWindowMetrics(history: HistoryItem[], window: Effec
   };
 }
 
-function delta(baseline: number | undefined, followup: number | undefined, direction: MetricDelta['direction']): MetricDelta {
+function delta(
+  baseline: number | undefined,
+  followup: number | undefined,
+  direction: MetricDelta['direction'],
+): MetricDelta {
   const value = baseline === undefined || followup === undefined ? undefined : followup - baseline;
   return {
     baseline,
@@ -98,22 +109,32 @@ export function evaluateLearningEffectiveness(
   history: HistoryItem[],
   windows = defaultEffectivenessWindows(),
 ): EffectivenessReport {
-  if (windows.length !== 3 || windows[0].id !== 'baseline' || windows[1].id !== 'training' || windows[2].id !== 'followup') {
+  if (
+    windows.length !== 3 ||
+    windows[0].id !== 'baseline' ||
+    windows[1].id !== 'training' ||
+    windows[2].id !== 'followup'
+  ) {
     throw new Error('Effectiveness evaluation requires baseline, training and followup windows in order.');
   }
   windows.forEach((window, index) => {
-    if (!Number.isFinite(window.start) || !Number.isFinite(window.end) || window.end <= window.start) throw new Error(`${window.id} window is invalid.`);
+    if (!Number.isFinite(window.start) || !Number.isFinite(window.end) || window.end <= window.start)
+      throw new Error(`${window.id} window is invalid.`);
     if (index > 0 && window.start < windows[index - 1].end) throw new Error('Effectiveness windows must not overlap.');
   });
   const metrics = windows.map(window => effectivenessWindowMetrics(history, window));
   const baseline = metrics[0];
   const followup = metrics[2];
-  const evaluationEvidence = baseline.holdoutAttempts + followup.holdoutAttempts + baseline.transferAttempts + followup.transferAttempts;
-  const evidenceLevel: EffectivenessReport['evidenceLevel'] = evaluationEvidence >= 30 && (baseline.holdoutAttempts >= 5 || baseline.transferAttempts >= 8) && (followup.holdoutAttempts >= 5 || followup.transferAttempts >= 8)
-    ? 'usable'
-    : evaluationEvidence >= 10
-      ? 'emerging'
-      : 'insufficient';
+  const evaluationEvidence =
+    baseline.holdoutAttempts + followup.holdoutAttempts + baseline.transferAttempts + followup.transferAttempts;
+  const evidenceLevel: EffectivenessReport['evidenceLevel'] =
+    evaluationEvidence >= 30 &&
+    (baseline.holdoutAttempts >= 5 || baseline.transferAttempts >= 8) &&
+    (followup.holdoutAttempts >= 5 || followup.transferAttempts >= 8)
+      ? 'usable'
+      : evaluationEvidence >= 10
+        ? 'emerging'
+        : 'insufficient';
   const caveats = [
     '這是單一玩家的 observational before/after report，不是隨機對照實驗，不能單獨證明訓練造成改善。',
     'Holdout 必須保持未洩漏；兩個時窗都有足夠樣本時才適合比較，樣本太少只視為方向訊號。',

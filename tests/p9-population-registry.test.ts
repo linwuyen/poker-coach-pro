@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { importPopulationRegistry, populationRegistryReport, validatePopulationCohort } from '../src/strategy-engine-v2/populationRegistry';
+import {
+  importPopulationRegistry,
+  populationRegistryReport,
+  validatePopulationCohort,
+} from '../src/strategy-engine-v2/populationRegistry';
 
 const cohort = {
   schemaVersion: 1 as const,
@@ -42,5 +46,7 @@ test('population cohort id@version is immutable', () => {
   const duplicate = importPopulationRegistry(envelope, first.cohorts);
   assert.equal(duplicate.cohorts.length, 0);
   assert.equal(duplicate.warnings.length, 1);
-  assert.throws(() => importPopulationRegistry({ ...envelope, cohorts: [{ ...cohort, sampleSize: 120001 }] }, first.cohorts));
+  assert.throws(() =>
+    importPopulationRegistry({ ...envelope, cohorts: [{ ...cohort, sampleSize: 120001 }] }, first.cohorts),
+  );
 });

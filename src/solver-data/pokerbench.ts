@@ -8,8 +8,10 @@ export const POKERBENCH_SOURCE = {
   paper: 'https://arxiv.org/abs/2501.08328',
   dataset: 'https://huggingface.co/datasets/RZ412/PokerBench',
   repo: 'https://github.com/pokerllm/pokerbench',
-  disclaimer: 'PokerBench exposes solver-computed optimal decisions, but not per-action EVs or mixed-strategy frequencies. The app must not fabricate missing EV values.',
-  contextNote: '來源設定：6-max、起始 100 BB，1 chip = 1 BB；起始籌碼不代表目前剩餘籌碼。本練習作 Cash 基準；來源未提供 rake、ante、MTT payout / ICM 條件，不能證明適用這些情境。',
+  disclaimer:
+    'PokerBench exposes solver-computed optimal decisions, but not per-action EVs or mixed-strategy frequencies. The app must not fabricate missing EV values.',
+  contextNote:
+    '來源設定：6-max、起始 100 BB，1 chip = 1 BB；起始籌碼不代表目前剩餘籌碼。本練習作 Cash 基準；來源未提供 rake、ante、MTT payout / ICM 條件，不能證明適用這些情境。',
 } as const;
 
 const BASE = `https://huggingface.co/datasets/RZ412/PokerBench/resolve/${POKERBENCH_SOURCE.revision}`;
@@ -136,7 +138,12 @@ function rowsAsObjects(text: string): Array<Record<string, string>> {
 export function parseAvailableMoves(value: string): string[] {
   const quoted = [...value.matchAll(/['\"]([^'\"]+)['\"]/g)].map(match => match[1].trim()).filter(Boolean);
   if (quoted.length) return quoted;
-  return value.replace(/^\[/, '').replace(/\]$/, '').split(',').map(item => item.trim()).filter(Boolean);
+  return value
+    .replace(/^\[/, '')
+    .replace(/\]$/, '')
+    .split(',')
+    .map(item => item.trim())
+    .filter(Boolean);
 }
 
 function numberValue(value: string): number {
@@ -170,20 +177,20 @@ export function parsePokerBenchCsv(text: string, split: PokerBenchSplit): PokerB
   }
   return objects.map((row, index): PokerBenchPostflopRow => {
     const parsed: PokerBenchPostflopRow = {
-    id: `postflop-${index + 1}`,
-    split: 'postflop',
-    preflopAction: row.preflop_action || '',
-    boardFlop: row.board_flop || '',
-    boardTurn: row.board_turn || '',
-    boardRiver: row.board_river || '',
-    aggressorPosition: row.aggressor_position || '',
-    postflopAction: row.postflop_action || '',
-    evaluationAt: normalizeStreet(row.evaluation_at || 'Flop'),
-    availableMoves: parseAvailableMoves(row.available_moves || ''),
-    potSize: numberValue(row.pot_size),
-    heroPosition: row.hero_position || '',
-    holding: row.holding || '',
-    correctDecision: row.correct_decision || '',
+      id: `postflop-${index + 1}`,
+      split: 'postflop',
+      preflopAction: row.preflop_action || '',
+      boardFlop: row.board_flop || '',
+      boardTurn: row.board_turn || '',
+      boardRiver: row.board_river || '',
+      aggressorPosition: row.aggressor_position || '',
+      postflopAction: row.postflop_action || '',
+      evaluationAt: normalizeStreet(row.evaluation_at || 'Flop'),
+      availableMoves: parseAvailableMoves(row.available_moves || ''),
+      potSize: numberValue(row.pot_size),
+      heroPosition: row.hero_position || '',
+      holding: row.holding || '',
+      correctDecision: row.correct_decision || '',
     };
     return visiblePokerBenchRow(parsed) as PokerBenchPostflopRow;
   });
@@ -220,19 +227,24 @@ export function pokerBenchDecisionGrade(choice: string, label: string) {
     correct,
     score: correct ? 10 : 0,
     judgment: correct ? '符合資料集主動作' : '與資料集主動作不同',
-    feedbackQuality: correct ? 'best' as const : 'label-mismatch' as const,
+    feedbackQuality: correct ? ('best' as const) : ('label-mismatch' as const),
   };
 }
 
 /** Keep prior exposures when a correction changes the derived context fingerprint. */
-export function pokerBenchHistoryMatchesRow(history: {
-  datasetRowId?: string;
-  datasetSplit?: string;
-  truthSourceRevision?: string;
-}, row: PokerBenchRow): boolean {
-  return history.datasetRowId === row.id
-    && history.datasetSplit === POKERBENCH_FILES[row.split].split
-    && (!history.truthSourceRevision || history.truthSourceRevision === POKERBENCH_SOURCE.revision);
+export function pokerBenchHistoryMatchesRow(
+  history: {
+    datasetRowId?: string;
+    datasetSplit?: string;
+    truthSourceRevision?: string;
+  },
+  row: PokerBenchRow,
+): boolean {
+  return (
+    history.datasetRowId === row.id &&
+    history.datasetSplit === POKERBENCH_FILES[row.split].split &&
+    (!history.truthSourceRevision || history.truthSourceRevision === POKERBENCH_SOURCE.revision)
+  );
 }
 
 export function isSizingDecisionRow(row: PokerBenchRow): boolean {
@@ -241,7 +253,10 @@ export function isSizingDecisionRow(row: PokerBenchRow): boolean {
 }
 
 export function canonicalHolding(value: string): string {
-  const cards = [...value.matchAll(/([2-9TJQKA])([cdhs])/gi)].map(match => ({ rank: match[1].toUpperCase(), suit: match[2].toLowerCase() }));
+  const cards = [...value.matchAll(/([2-9TJQKA])([cdhs])/gi)].map(match => ({
+    rank: match[1].toUpperCase(),
+    suit: match[2].toLowerCase(),
+  }));
   if (cards.length !== 2) return value.toUpperCase();
   const order = 'AKQJT98765432';
   const [first, second] = cards.sort((a, b) => order.indexOf(a.rank) - order.indexOf(b.rank));

@@ -9,7 +9,8 @@ export interface Card {
 export type Street = 'Preflop' | 'Flop' | 'Turn' | 'River';
 export type GameFormatTag = 'Cash' | 'MTT';
 export type UtilityUnit = 'bb' | 'dollar-ev' | 'prize-pool-share' | 'seat-equity';
-export type UtilityModel = 'cash-chip-ev' | 'tournament-chip-ev' | 'icm' | 'pko' | 'satellite' | 'fgs' | 'priority-only';
+export type UtilityModel =
+  'cash-chip-ev' | 'tournament-chip-ev' | 'icm' | 'pko' | 'satellite' | 'fgs' | 'priority-only';
 export type TransferLevel = 'near' | 'context' | 'structural';
 
 export interface HandAction {
@@ -28,7 +29,8 @@ export interface HandState {
   actions: HandAction[];
 }
 
-export type ActionType = 'Fold' | 'Call' | 'Raise' | '3-bet' | '4-bet (Raise)' | 'All-in' | 'Check' | 'Bet small' | 'Bet half pot' | 'Bet big';
+export type ActionType =
+  'Fold' | 'Call' | 'Raise' | '3-bet' | '4-bet (Raise)' | 'All-in' | 'Check' | 'Bet small' | 'Bet half pot' | 'Bet big';
 export type DecisionActionKind = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'all-in';
 export interface PokerDecisionAction {
   type: DecisionActionKind;
@@ -39,11 +41,25 @@ export interface PokerDecisionAction {
 export type ConfidenceLevel = 1 | 2 | 3 | 4;
 export type FeedbackQuality = 'best' | 'acceptable' | 'suboptimal' | 'major-error' | 'label-mismatch';
 export type MasteryStatus = 'new' | 'learning' | 'review' | 'mastered';
-export type TruthTier = 'verified-solver' | 'exact-math' | 'population-exploit' | 'expert-baseline' | 'derived-interpolation' | 'heuristic-estimate';
+export type TruthTier =
+  | 'verified-solver'
+  | 'exact-math'
+  | 'population-exploit'
+  | 'expert-baseline'
+  | 'derived-interpolation'
+  | 'heuristic-estimate';
 export type StrategyMode = 'theory' | 'exploit';
 export type ContextMatchStatus = 'exact' | 'approximate' | 'unsupported';
 export type SolverCorpusRole = 'training' | 'sibling' | 'holdout';
-export type DecisionErrorType = 'none' | 'label-mismatch' | 'knowledge-gap' | 'mental-model' | 'sizing-boundary' | 'action-boundary' | 'lucky-guess' | 'fragile-knowledge';
+export type DecisionErrorType =
+  | 'none'
+  | 'label-mismatch'
+  | 'knowledge-gap'
+  | 'mental-model'
+  | 'sizing-boundary'
+  | 'action-boundary'
+  | 'lucky-guess'
+  | 'fragile-knowledge';
 export type ReasoningProbeResult = 'pass' | 'fail' | 'skipped';
 
 export interface FeedbackEvidence {
@@ -134,7 +150,18 @@ export interface Scenario {
 export interface HistoryItem {
   schemaVersion?: 3 | 4 | 5 | 6;
   attemptId?: string;
-  trainingType?: 'scenario' | 'gto' | 'custom' | 'benchmark' | 'range' | 'counterfactual' | 'transfer' | 'solver-corpus' | 'solver-benchmark' | 'contrastive' | 'strategy-surface';
+  trainingType?:
+    | 'scenario'
+    | 'gto'
+    | 'custom'
+    | 'benchmark'
+    | 'range'
+    | 'counterfactual'
+    | 'transfer'
+    | 'solver-corpus'
+    | 'solver-benchmark'
+    | 'contrastive'
+    | 'strategy-surface';
   scenarioId: string;
   /** Canonical knowledge node. Scenario ids may still identify concrete variants. */
   decisionFamilyId?: string;

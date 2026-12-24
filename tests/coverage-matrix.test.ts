@@ -29,8 +29,22 @@ test('coverage matrix keeps catalog contexts with zero player evidence', () => {
 
 test('coverage matrix separates transfer evidence and verified EV', () => {
   const history = [
-    item({ situationIds: ['street.river', 'math.pot-odds'], isTransferTest: true, trainingType: 'benchmark', truthTier: 'exact-math', gameFormat: 'Cash', utilityUnit: 'bb', utilityModel: 'cash-chip-ev', evLossBB: 0.4 }),
-    item({ attemptId: 'coverage-attempt-2', situationIds: ['street.river', 'math.pot-odds'], correct: false, score: 0 }),
+    item({
+      situationIds: ['street.river', 'math.pot-odds'],
+      isTransferTest: true,
+      trainingType: 'benchmark',
+      truthTier: 'exact-math',
+      gameFormat: 'Cash',
+      utilityUnit: 'bb',
+      utilityModel: 'cash-chip-ev',
+      evLossBB: 0.4,
+    }),
+    item({
+      attemptId: 'coverage-attempt-2',
+      situationIds: ['street.river', 'math.pot-odds'],
+      correct: false,
+      score: 0,
+    }),
   ];
   const matrix = buildSituationCoverage(exactMathSemanticScenarios.slice(0, 4), history);
   const river = matrix.find(row => row.situationId === 'street.river');

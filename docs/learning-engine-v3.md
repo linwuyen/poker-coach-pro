@@ -1,5 +1,7 @@
 # Learning Engine v3
 
+> **Status:** the modules behind "Expected Learning Value" and the daily plan were removed from the codebase because nothing in the shipped app used them. Their sections below are kept as a record of the rules they followed, not as a description of current code.
+
 ## North-star objective
 
 Minimize future decision EV regret per unit of training time.

@@ -35,10 +35,7 @@ export function usePersistentState<T>(
   const setPersistentValue = useCallback<Dispatch<SetStateAction<T>>>(
     next => {
       setValue(previous => {
-        const resolved =
-          typeof next === 'function'
-            ? (next as (current: T) => T)(previous)
-            : next;
+        const resolved = typeof next === 'function' ? (next as (current: T) => T)(previous) : next;
 
         const storage = safeStorage();
         if (storage) {
@@ -73,25 +70,17 @@ export const numberCodec = (
 ): StorageCodec<number> => ({
   parse(raw) {
     const value = Number(raw);
-    return Number.isFinite(value) && value >= minimum && value <= maximum
-      ? value
-      : fallback;
+    return Number.isFinite(value) && value >= minimum && value <= maximum ? value : fallback;
   },
   serialize: value => String(value),
 });
 
-export const enumCodec = <T extends string>(
-  values: readonly T[],
-  fallback: T,
-): StorageCodec<T> => ({
+export const enumCodec = <T extends string>(values: readonly T[], fallback: T): StorageCodec<T> => ({
   parse: raw => (values.includes(raw as T) ? (raw as T) : fallback),
   serialize: value => value,
 });
 
-export const jsonCodec = <T>(
-  isValid: (value: unknown) => value is T,
-  fallback: T,
-): StorageCodec<T> => ({
+export const jsonCodec = <T>(isValid: (value: unknown) => value is T, fallback: T): StorageCodec<T> => ({
   parse(raw) {
     const value: unknown = JSON.parse(raw);
     return isValid(value) ? value : fallback;
@@ -110,20 +99,13 @@ export const sessionSizeCodec: StorageCodec<SessionSize> = {
   serialize: value => String(value),
 };
 
-export const aiModeCodec = enumCodec(
-  ['online', 'offline'] as const,
-  'offline',
-);
+export const aiModeCodec = enumCodec(['online', 'offline'] as const, 'offline');
 
-export const tableSizeCodec = enumCodec(
-  ['6max', '9max'] as const,
-  '9max',
-);
+export const tableSizeCodec = enumCodec(['6max', '9max'] as const, '9max');
 
 export const volumeCodec = numberCodec(0.5, 0, 1);
 
 export const stringArrayCodec = jsonCodec<string[]>(
-  (value): value is string[] =>
-    Array.isArray(value) && value.every(item => typeof item === 'string'),
+  (value): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string'),
   [],
 );

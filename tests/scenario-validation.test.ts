@@ -10,5 +10,9 @@ test('all bundled scenarios satisfy the content contract', () => {
 test('the library includes branching multi-street practice', () => {
   const multiStreet = scenarios.filter(scenario => scenario.steps.length > 1);
   assert.ok(multiStreet.length >= 3);
-  assert.ok(multiStreet.some(scenario => Object.values(scenario.steps[0].feedbacks).some(feedback => feedback?.nextStepId !== 'next_hand')));
+  assert.ok(
+    multiStreet.some(scenario =>
+      Object.values(scenario.steps[0].feedbacks).some(feedback => feedback?.nextStepId !== 'next_hand'),
+    ),
+  );
 });

@@ -30,8 +30,15 @@ export const MAX_EQUITY_ITERATIONS = 100000;
 export const DEFAULT_EQUITY_ITERATIONS = 25000;
 
 export function validateEquityIterations(iterations: number): number {
-  if (!Number.isFinite(iterations) || !Number.isInteger(iterations) || iterations < MIN_EQUITY_ITERATIONS || iterations > MAX_EQUITY_ITERATIONS) {
-    throw new Error(`Monte Carlo iterations must be a finite integer between ${MIN_EQUITY_ITERATIONS.toLocaleString('en-US')} and ${MAX_EQUITY_ITERATIONS.toLocaleString('en-US')}.`);
+  if (
+    !Number.isFinite(iterations) ||
+    !Number.isInteger(iterations) ||
+    iterations < MIN_EQUITY_ITERATIONS ||
+    iterations > MAX_EQUITY_ITERATIONS
+  ) {
+    throw new Error(
+      `Monte Carlo iterations must be a finite integer between ${MIN_EQUITY_ITERATIONS.toLocaleString('en-US')} and ${MAX_EQUITY_ITERATIONS.toLocaleString('en-US')}.`,
+    );
   }
   return iterations;
 }
@@ -46,7 +53,10 @@ type HandScore = number[];
 const RANKS: Rank[] = ['2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A'];
 const SUITS: Suit[] = ['spades', 'hearts', 'diamonds', 'clubs'];
 const SUIT_CODE: Record<string, Suit> = { s: 'spades', h: 'hearts', d: 'diamonds', c: 'clubs' };
-const RANK_VALUE: Record<Rank, number> = Object.fromEntries(RANKS.map((rank, index) => [rank, index + 2])) as Record<Rank, number>;
+const RANK_VALUE: Record<Rank, number> = Object.fromEntries(RANKS.map((rank, index) => [rank, index + 2])) as Record<
+  Rank,
+  number
+>;
 
 export function parseCardToken(token: string): Card {
   const normalized = token.trim().replace(/^10/i, 'T');
@@ -56,7 +66,10 @@ export function parseCardToken(token: string): Card {
 }
 
 export function parseCardsText(text: string): Card[] {
-  return text.split(/[\s,]+/).filter(Boolean).map(parseCardToken);
+  return text
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map(parseCardToken);
 }
 
 export function cardKey(card: Card): string {
@@ -101,14 +114,23 @@ export function expandHandNotation(notation: string, deadCards: Card[] = []): Ar
 
   if (high === low) {
     for (let i = 0; i < SUITS.length; i += 1) {
-      for (let j = i + 1; j < SUITS.length; j += 1) combos.push([{ rank: high, suit: SUITS[i] }, { rank: low, suit: SUITS[j] }]);
+      for (let j = i + 1; j < SUITS.length; j += 1)
+        combos.push([
+          { rank: high, suit: SUITS[i] },
+          { rank: low, suit: SUITS[j] },
+        ]);
     }
   } else {
-    SUITS.forEach(firstSuit => SUITS.forEach(secondSuit => {
-      if (suitedness === 's' && firstSuit !== secondSuit) return;
-      if (suitedness === 'o' && firstSuit === secondSuit) return;
-      combos.push([{ rank: high, suit: firstSuit }, { rank: low, suit: secondSuit }]);
-    }));
+    SUITS.forEach(firstSuit =>
+      SUITS.forEach(secondSuit => {
+        if (suitedness === 's' && firstSuit !== secondSuit) return;
+        if (suitedness === 'o' && firstSuit === secondSuit) return;
+        combos.push([
+          { rank: high, suit: firstSuit },
+          { rank: low, suit: secondSuit },
+        ]);
+      }),
+    );
   }
 
   return combos.filter(combo => combo.every(card => !deadCards.some(dead => sameCard(card, dead))));
@@ -155,7 +177,7 @@ function nChooseK(n: number, k: number): number {
   if (k === 0 || k === n) return 1;
   let result = 1;
   const m = Math.min(k, n - k);
-  for (let i = 1; i <= m; i += 1) result = result * (n - m + i) / i;
+  for (let i = 1; i <= m; i += 1) result = (result * (n - m + i)) / i;
   return Math.round(result);
 }
 
@@ -190,10 +212,26 @@ function evaluateFive(cards: Card[]): HandScore {
   if (groups[0][1] === 3 && groups[1]?.[1] === 2) return [6, groups[0][0], groups[1][0]];
   if (flush) return [5, ...values];
   if (straight) return [4, straight];
-  if (groups[0][1] === 3) return [3, groups[0][0], ...groups.filter(group => group[1] === 1).map(group => group[0]).sort((a, b) => b - a)];
+  if (groups[0][1] === 3)
+    return [
+      3,
+      groups[0][0],
+      ...groups
+        .filter(group => group[1] === 1)
+        .map(group => group[0])
+        .sort((a, b) => b - a),
+    ];
   const pairs = groups.filter(group => group[1] === 2).sort((a, b) => b[0] - a[0]);
   if (pairs.length >= 2) return [2, pairs[0][0], pairs[1][0], groups.find(group => group[1] === 1)![0]];
-  if (pairs.length === 1) return [1, pairs[0][0], ...groups.filter(group => group[1] === 1).map(group => group[0]).sort((a, b) => b - a)];
+  if (pairs.length === 1)
+    return [
+      1,
+      pairs[0][0],
+      ...groups
+        .filter(group => group[1] === 1)
+        .map(group => group[0])
+        .sort((a, b) => b - a),
+    ];
   return [0, ...values];
 }
 
@@ -229,14 +267,22 @@ function weightedChoice(combos: WeightedCombo[], rng: () => number): WeightedCom
   return combos[combos.length - 1];
 }
 
-function summarize(method: EquityResult['method'], wins: number, ties: number, losses: number, samples: number, villainCombos: number, estimatedStates: number): EquityResult {
+function summarize(
+  method: EquityResult['method'],
+  wins: number,
+  ties: number,
+  losses: number,
+  samples: number,
+  villainCombos: number,
+  estimatedStates: number,
+): EquityResult {
   const total = wins + ties + losses || 1;
   return {
     method,
-    equity: (wins + ties * 0.5) / total * 100,
-    winRate: wins / total * 100,
-    tieRate: ties / total * 100,
-    lossRate: losses / total * 100,
+    equity: ((wins + ties * 0.5) / total) * 100,
+    winRate: (wins / total) * 100,
+    tieRate: (ties / total) * 100,
+    lossRate: (losses / total) * 100,
     samples,
     villainCombos,
     estimatedStates,
@@ -244,7 +290,9 @@ function summarize(method: EquityResult['method'], wins: number, ties: number, l
 }
 
 export function calculateEquity(request: EquityRequest): EquityResult {
-  const iterations = validateEquityIterations(request.iterations === undefined ? DEFAULT_EQUITY_ITERATIONS : request.iterations);
+  const iterations = validateEquityIterations(
+    request.iterations === undefined ? DEFAULT_EQUITY_ITERATIONS : request.iterations,
+  );
   const hero = request.hero || [];
   const board = request.board || [];
   if (hero.length !== 2) throw new Error('Hero must have exactly two cards.');
@@ -285,7 +333,9 @@ export function calculateEquity(request: EquityRequest): EquityResult {
   let losses = 0;
   for (let sample = 0; sample < iterations; sample += 1) {
     const villain = weightedChoice(villainCombos, rng);
-    const deck = createDeck().filter(card => !dead.some(known => sameCard(card, known)) && !villain.cards.some(card2 => sameCard(card, card2)));
+    const deck = createDeck().filter(
+      card => !dead.some(known => sameCard(card, known)) && !villain.cards.some(card2 => sameCard(card, card2)),
+    );
     const runout: Card[] = [];
     for (let i = 0; i < missingBoard; i += 1) {
       const index = Math.floor(rng() * deck.length);

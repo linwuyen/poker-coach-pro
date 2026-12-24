@@ -7,7 +7,15 @@ import { HistoryItem } from '../src/types';
 const now = 1_800_000_000_000;
 
 function previous(score: number, reviewIntervalDays = 0): HistoryItem {
-  return { scenarioId: 'x', stepId: 's1', category: [], score, judgment: score >= 8 ? '正確' : '錯誤', timestamp: now - 1000, reviewIntervalDays };
+  return {
+    scenarioId: 'x',
+    stepId: 's1',
+    category: [],
+    score,
+    judgment: score >= 8 ? '正確' : '錯誤',
+    timestamp: now - 1000,
+    reviewIntervalDays,
+  };
 }
 
 test('missed answers wait before becoming due', () => {

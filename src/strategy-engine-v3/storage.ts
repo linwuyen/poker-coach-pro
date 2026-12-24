@@ -9,10 +9,16 @@ export function loadPostflopTruthNodes(): PostflopTruthNode[] {
     if (!Array.isArray(raw)) return [];
     const result: PostflopTruthNode[] = [];
     for (const candidate of raw) {
-      try { result.push(validatePostflopTruthNode(candidate)); } catch { /* invalid local data stays unavailable */ }
+      try {
+        result.push(validatePostflopTruthNode(candidate));
+      } catch {
+        /* invalid local data stays unavailable */
+      }
     }
     return result;
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 export function savePostflopTruthNodes(nodes: PostflopTruthNode[]): void {

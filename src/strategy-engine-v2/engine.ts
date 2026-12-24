@@ -61,7 +61,10 @@ export function normalizeFrequencies(input: Partial<ActionFrequency> = {}): Acti
     fold: clamp(input.fold || 0),
   };
   const sum = ACTIONS.reduce((total, action) => total + values[action], 0);
-  if (sum > 1) ACTIONS.forEach(action => { values[action] /= sum; });
+  if (sum > 1)
+    ACTIONS.forEach(action => {
+      values[action] /= sum;
+    });
   else if (sum < 1) values.fold += 1 - sum;
   return values;
 }
@@ -140,26 +143,56 @@ function scoreProfile(profile: StrategyProfile, query: StrategyQuery): StrategyM
 export function queryStrategy(profiles: StrategyProfile[], query: StrategyQuery): StrategyQueryResult {
   if (!query.hand) return { status: 'unsupported', missingContexts: ['hand'], warnings: ['缺少起手牌'] };
   const hardKeys: Array<keyof StrategyQuery> = ['format', 'tableSize', 'spot', 'position', 'villainPosition'];
-  const candidates = profiles.filter(profile => hardKeys.every(key => {
-    const expected = query[key];
-    if (expected === undefined) return true;
-    return profile.context[key as keyof typeof profile.context] === expected;
-  }));
+  const candidates = profiles.filter(profile =>
+    hardKeys.every(key => {
+      const expected = query[key];
+      if (expected === undefined) return true;
+      return profile.context[key as keyof typeof profile.context] === expected;
+    }),
+  );
   if (!candidates.length) {
     const supplied = hardKeys.filter(key => query[key] !== undefined).map(String);
-    return { status: 'unsupported', missingContexts: supplied, warnings: ['沒有符合賽制、桌型、節點與位置的策略資料；系統拒絕以其他節點代答。'] };
+    return {
+      status: 'unsupported',
+      missingContexts: supplied,
+      warnings: ['沒有符合賽制、桌型、節點與位置的策略資料；系統拒絕以其他節點代答。'],
+    };
   }
 
   const match = findBestProfile(candidates, query);
   const materialContextMismatches: string[] = [];
-  if (query.stackDepthBB !== undefined && Math.abs(match.profile.context.stackDepthBB - query.stackDepthBB) > 5) materialContextMismatches.push('stackDepthBB');
-  if (query.anteBB !== undefined && Math.abs(match.profile.context.anteBB - query.anteBB) > 0.05) materialContextMismatches.push('anteBB');
-  if (query.openSizeBB !== undefined && (match.profile.context.openSizeBB === undefined || Math.abs(match.profile.context.openSizeBB - query.openSizeBB) > 0.25)) materialContextMismatches.push('openSizeBB');
-  if (query.rakePercent !== undefined && (match.profile.context.rakePercent === undefined || Math.abs(match.profile.context.rakePercent - query.rakePercent) > 0.5)) materialContextMismatches.push('rakePercent');
-  if (query.rakeCapBB !== undefined && (match.profile.context.rakeCapBB === undefined || Math.abs(match.profile.context.rakeCapBB - query.rakeCapBB) > 0.25)) materialContextMismatches.push('rakeCapBB');
-  if (materialContextMismatches.length && !query.allowApproximate) return { status: 'unsupported', missingContexts: materialContextMismatches, warnings: ['策略情境存在重大 mismatch；系統拒絕把近似節點冒充 exact solver truth。'] };
-  if (materialContextMismatches.length) match.warnings.push(`Approximate context: ${materialContextMismatches.join(', ')}`);
-  const stackDistance = query.stackDepthBB === undefined ? 0 : Math.abs(match.profile.context.stackDepthBB - query.stackDepthBB);
+  if (query.stackDepthBB !== undefined && Math.abs(match.profile.context.stackDepthBB - query.stackDepthBB) > 5)
+    materialContextMismatches.push('stackDepthBB');
+  if (query.anteBB !== undefined && Math.abs(match.profile.context.anteBB - query.anteBB) > 0.05)
+    materialContextMismatches.push('anteBB');
+  if (
+    query.openSizeBB !== undefined &&
+    (match.profile.context.openSizeBB === undefined ||
+      Math.abs(match.profile.context.openSizeBB - query.openSizeBB) > 0.25)
+  )
+    materialContextMismatches.push('openSizeBB');
+  if (
+    query.rakePercent !== undefined &&
+    (match.profile.context.rakePercent === undefined ||
+      Math.abs(match.profile.context.rakePercent - query.rakePercent) > 0.5)
+  )
+    materialContextMismatches.push('rakePercent');
+  if (
+    query.rakeCapBB !== undefined &&
+    (match.profile.context.rakeCapBB === undefined ||
+      Math.abs(match.profile.context.rakeCapBB - query.rakeCapBB) > 0.25)
+  )
+    materialContextMismatches.push('rakeCapBB');
+  if (materialContextMismatches.length && !query.allowApproximate)
+    return {
+      status: 'unsupported',
+      missingContexts: materialContextMismatches,
+      warnings: ['策略情境存在重大 mismatch；系統拒絕把近似節點冒充 exact solver truth。'],
+    };
+  if (materialContextMismatches.length)
+    match.warnings.push(`Approximate context: ${materialContextMismatches.join(', ')}`);
+  const stackDistance =
+    query.stackDepthBB === undefined ? 0 : Math.abs(match.profile.context.stackDepthBB - query.stackDepthBB);
   const maxApproximateDistance = Math.max(5, match.profile.context.stackDepthBB * 0.2);
   if (stackDistance > maxApproximateDistance && !query.allowApproximate) {
     return {
@@ -169,7 +202,11 @@ export function queryStrategy(profiles: StrategyProfile[], query: StrategyQuery)
     };
   }
   if (query.icm?.model && match.profile.context.icm?.model !== query.icm.model) {
-    return { status: 'unsupported', missingContexts: ['icm.model'], warnings: ['ICM 節點不可使用 Chip-EV Profile 近似。'] };
+    return {
+      status: 'unsupported',
+      missingContexts: ['icm.model'],
+      warnings: ['ICM 節點不可使用 Chip-EV Profile 近似。'],
+    };
   }
 
   const decision = getDecision(match.profile, query.hand, match.score, match.reasons, match.warnings);
@@ -193,7 +230,9 @@ export function getDecision(
   const frequencies = normalizeFrequencies(profile.ranges[hand]);
   const primaryAction = getPrimaryAction(frequencies);
   const actionEv = profile.evByHand?.[hand];
-  const evValues = actionEv ? Object.values(actionEv).filter((value): value is number => typeof value === 'number') : [];
+  const evValues = actionEv
+    ? Object.values(actionEv).filter((value): value is number => typeof value === 'number')
+    : [];
   const bestEvBB = evValues.length ? Math.max(...evValues) : undefined;
   const primaryEv = primaryAction && actionEv ? actionEv[primaryAction] : undefined;
   return {
@@ -245,9 +284,9 @@ export function formatFrequency(value: number): string {
 }
 
 export function describeDecision(decision: StrategyDecision): string {
-  const entries = ACTIONS
-    .filter(action => decision.frequencies[action] >= 0.05)
-    .map(action => `${action} ${formatFrequency(decision.frequencies[action])}`);
+  const entries = ACTIONS.filter(action => decision.frequencies[action] >= 0.05).map(
+    action => `${action} ${formatFrequency(decision.frequencies[action])}`,
+  );
   if (decision.primaryAction === null) return `平衡混合：${entries.join('、')}`;
   return decision.mixed ? `混合策略：${entries.join('、')}` : `主要策略：${entries[0] || 'fold 100%'}`;
 }

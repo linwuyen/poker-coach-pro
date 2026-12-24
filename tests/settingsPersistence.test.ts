@@ -53,9 +53,7 @@ test('JSON settings require structural validation', () => {
 
   const codec = jsonCodec<{ value: number }>(
     (value): value is { value: number } =>
-      typeof value === 'object' &&
-      value !== null &&
-      typeof (value as { value?: unknown }).value === 'number',
+      typeof value === 'object' && value !== null && typeof (value as { value?: unknown }).value === 'number',
     { value: 0 },
   );
   assert.deepEqual(codec.parse('{"value":2}'), { value: 2 });

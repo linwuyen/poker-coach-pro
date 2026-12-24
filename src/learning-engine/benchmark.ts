@@ -29,7 +29,9 @@ export function splitBenchmarkScenarios(scenarios: Scenario[]): BenchmarkSplit {
     return { training: scenarios.filter(scenario => !ids.has(scenario.id)), holdout: explicitHoldout };
   }
   if (scenarios.length < AUTO_HOLDOUT_MIN_BANK) return { training: scenarios, holdout: [] };
-  const holdout = scenarios.filter(scenario => scenario.benchmarkRole !== 'training' && stableHash(scenario.id) % 10 === 0);
+  const holdout = scenarios.filter(
+    scenario => scenario.benchmarkRole !== 'training' && stableHash(scenario.id) % 10 === 0,
+  );
   const training = scenarios.filter(scenario => !holdout.some(hidden => hidden.id === scenario.id));
   if (holdout.length) return { training, holdout };
   const fallback = [...scenarios].sort((a, b) => stableHash(a.id) - stableHash(b.id));

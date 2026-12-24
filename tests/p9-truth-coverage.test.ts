@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildTruthCoverageReport, findExactVerifiedTruthProfile, findExactVerifiedTruthProfiles, verifiedActionRegret } from '../src/strategy-engine-v2/coverage';
+import {
+  buildTruthCoverageReport,
+  findExactVerifiedTruthProfile,
+  findExactVerifiedTruthProfiles,
+  verifiedActionRegret,
+} from '../src/strategy-engine-v2/coverage';
 import { StrategyProfile } from '../src/strategy-engine-v2/types';
 
 function solverProfile(): StrategyProfile {
@@ -11,12 +16,26 @@ function solverProfile(): StrategyProfile {
     name: 'BB vs BTN 100BB',
     description: 'fixture',
     context: {
-      format: 'cash', tableSize: '6max', spot: 'bb-defense', position: 'bb', villainPosition: 'btn',
-      stackDepthBB: 100, anteBB: 0, openSizeBB: 2.5, rakePercent: 5, rakeCapBB: 2,
+      format: 'cash',
+      tableSize: '6max',
+      spot: 'bb-defense',
+      position: 'bb',
+      villainPosition: 'btn',
+      stackDepthBB: 100,
+      anteBB: 0,
+      openSizeBB: 2.5,
+      rakePercent: 5,
+      rakeCapBB: 2,
     },
     source: {
-      type: 'solver', trustTier: 'verified-solver', label: 'fixture', reference: 'fixture://solver',
-      solverName: 'FixtureSolver', solverVersion: '1', generatedAt: '2026-08-21T00:00:00Z', disclaimer: 'test fixture',
+      type: 'solver',
+      trustTier: 'verified-solver',
+      label: 'fixture',
+      reference: 'fixture://solver',
+      solverName: 'FixtureSolver',
+      solverVersion: '1',
+      generatedAt: '2026-08-21T00:00:00Z',
+      disclaimer: 'test fixture',
     },
     ranges: { AKo: { call: 0.6, raise: 0.4 } },
     evByHand: { AKo: { fold: 0, call: 0.35, raise: 0.22 } },
@@ -25,8 +44,17 @@ function solverProfile(): StrategyProfile {
 }
 
 const exactQuery = {
-  hand: 'AKo', format: 'cash' as const, tableSize: '6max' as const, spot: 'bb-defense' as const, position: 'bb' as const, villainPosition: 'btn' as const,
-  stackDepthBB: 100, anteBB: 0, openSizeBB: 2.5, rakePercent: 5, rakeCapBB: 2,
+  hand: 'AKo',
+  format: 'cash' as const,
+  tableSize: '6max' as const,
+  spot: 'bb-defense' as const,
+  position: 'bb' as const,
+  villainPosition: 'btn' as const,
+  stackDepthBB: 100,
+  anteBB: 0,
+  openSizeBB: 2.5,
+  rakePercent: 5,
+  rakeCapBB: 2,
 };
 
 test('truth coverage counts only verified solver rows as reportable truth coverage', () => {

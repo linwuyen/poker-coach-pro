@@ -32,7 +32,9 @@ const round = (value: number, digits = 2) => {
 };
 
 function weightedExpectedLoss(items: HistoryItem[]): number {
-  const values = items.filter(item => typeof item.evLossBB === 'number').map(item => (item.evLossBB || 0) * (item.spotFrequencyPer100Hands || 1));
+  const values = items
+    .filter(item => typeof item.evLossBB === 'number')
+    .map(item => (item.evLossBB || 0) * (item.spotFrequencyPer100Hands || 1));
   return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
 }
 
@@ -41,11 +43,14 @@ export function getPokerNorthStar(history: HistoryItem[], now = Date.now()): Pok
   const prior = history.filter(item => now - item.timestamp > 30 * DAY && now - item.timestamp <= 60 * DAY);
   const recentExpectedLossPer100 = weightedExpectedLoss(recent);
   const priorExpectedLossPer100 = weightedExpectedLoss(prior);
-  const improvementPercent = priorExpectedLossPer100 > 0
-    ? (priorExpectedLossPer100 - recentExpectedLossPer100) / priorExpectedLossPer100 * 100
-    : 0;
+  const improvementPercent =
+    priorExpectedLossPer100 > 0
+      ? ((priorExpectedLossPer100 - recentExpectedLossPer100) / priorExpectedLossPer100) * 100
+      : 0;
   const benchmark = history.filter(item => item.trainingType === 'benchmark');
-  const benchmarkAccuracy = benchmark.length ? benchmark.filter(item => item.correct ?? item.score >= 8).length / benchmark.length * 100 : 0;
+  const benchmarkAccuracy = benchmark.length
+    ? (benchmark.filter(item => item.correct ?? item.score >= 8).length / benchmark.length) * 100
+    : 0;
   return {
     recentExpectedLossPer100: round(recentExpectedLossPer100, 3),
     priorExpectedLossPer100: round(priorExpectedLossPer100, 3),

@@ -17,16 +17,46 @@ const question = RANGE_QUESTIONS.find(q => q.id === 'fourbet-shove-qq')!;
 function rangeAttempt(q: RangeQuestion, history: HistoryItem[], now: number) {
   const selections = baselineSelections(q);
   const calculation = calculateRangeDecision(q, selections);
-  const selectedEquity = EQUITY_BANDS.find(band => calculation.heroEquity >= band.min && calculation.heroEquity <= band.max)!.id;
-  return buildRangeHistoryItems(q, { selections, selectedEquity, potOddsEstimate: calculation.potOdds, selectedAction: calculation.bestAction, confidence: 4 }, history, now);
+  const selectedEquity = EQUITY_BANDS.find(
+    band => calculation.heroEquity >= band.min && calculation.heroEquity <= band.max,
+  )!.id;
+  return buildRangeHistoryItems(
+    q,
+    {
+      selections,
+      selectedEquity,
+      potOddsEstimate: calculation.potOdds,
+      selectedAction: calculation.bestAction,
+      confidence: 4,
+    },
+    history,
+    now,
+  );
 }
 function counterAttempt(q: RangeQuestion, dimension: 'bet-size' | 'range-width', history: HistoryItem[], now: number) {
   const probe = buildCounterfactualHistoryItems(q, dimension, {}, 4, [], now - 1000, now);
-  const answers = Object.fromEntries(probe.map(item => [item.stepId!, item.bestAction])) as Record<string, 'fold' | 'call'>;
+  const answers = Object.fromEntries(probe.map(item => [item.stepId!, item.bestAction])) as Record<
+    string,
+    'fold' | 'call'
+  >;
   return buildCounterfactualHistoryItems(q, dimension, answers, 4, history, now - 1000, now);
 }
 const queue = () => {
-  const fn = (learning as typeof learning & { buildDueDrillQueue?: (history: HistoryItem[], track: 'cash' | 'tournament', now: number) => Array<{ id: string; kind: 'range' | 'counterfactual'; question: RangeQuestion; dimension?: 'bet-size' | 'range-width'; dueItems: HistoryItem[] }> }).buildDueDrillQueue;
+  const fn = (
+    learning as typeof learning & {
+      buildDueDrillQueue?: (
+        history: HistoryItem[],
+        track: 'cash' | 'tournament',
+        now: number,
+      ) => Array<{
+        id: string;
+        kind: 'range' | 'counterfactual';
+        question: RangeQuestion;
+        dimension?: 'bet-size' | 'range-width';
+        dueItems: HistoryItem[];
+      }>;
+    }
+  ).buildDueDrillQueue;
   assert.equal(typeof fn, 'function', 'due drill records must resolve to an actionable original question');
   return fn!;
 };
@@ -43,10 +73,18 @@ test('seven real Range and Counterfactual schedules resolve to two exact drill r
 });
 
 test('exact drill replays advance all schedules once, retain review evidence, and survive reload', async () => {
-  const initial = [...rangeAttempt(question, [], time), ...counterAttempt(question, 'bet-size', [], time), ...counterAttempt(question, 'range-width', [], time)];
+  const initial = [
+    ...rangeAttempt(question, [], time),
+    ...counterAttempt(question, 'bet-size', [], time),
+    ...counterAttempt(question, 'range-width', [], time),
+  ];
   const now = time + 2 * day;
   assert.equal(queue()(initial, 'cash', now).length, 3);
-  const reviews = [...rangeAttempt(question, initial, now), ...counterAttempt(question, 'bet-size', initial, now), ...counterAttempt(question, 'range-width', initial, now)];
+  const reviews = [
+    ...rangeAttempt(question, initial, now),
+    ...counterAttempt(question, 'bet-size', initial, now),
+    ...counterAttempt(question, 'range-width', initial, now),
+  ];
   for (const item of reviews) {
     assert.equal(item.isReview, true);
     assert.equal(item.isDelayedReview, true);
@@ -57,7 +95,13 @@ test('exact drill replays advance all schedules once, retain review evidence, an
   }
   const store = new Map<string, string>();
   const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
-  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) } });
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    },
+  });
   try {
     await persistHistoryItems(initial);
     await persistHistoryItems(reviews);
@@ -80,10 +124,18 @@ test('malformed drill identities do not silently launch another question or dime
 });
 
 test('replay screens render the queued Cash question and lock the Counterfactual dimension', () => {
-  const range = renderToStaticMarkup(React.createElement(RangeReadingTrainer, { reviewQuestion: question, onExit() {} }));
+  const range = renderToStaticMarkup(
+    React.createElement(RangeReadingTrainer, { reviewQuestion: question, onExit() {} }),
+  );
   assert.ok(range.includes(question.title));
   assert.ok(!range.includes(RANGE_QUESTIONS[0].title));
-  const counter = renderToStaticMarkup(React.createElement(CounterfactualTrainer, { reviewQuestion: question, reviewDimension: 'range-width', onExit() {} }));
+  const counter = renderToStaticMarkup(
+    React.createElement(CounterfactualTrainer, {
+      reviewQuestion: question,
+      reviewDimension: 'range-width',
+      onExit() {},
+    }),
+  );
   assert.ok(counter.includes(question.title));
   assert.ok(counter.includes('Value-heavy / Tight'));
   assert.ok(!counter.includes('較小下注'));

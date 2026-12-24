@@ -24,7 +24,16 @@ test('MTT BBA reduces BB remaining stack without also reducing BTN stack', () =>
   assert.equal(scenario.steps[0].handState?.heroStackBB, 17.8);
   assert.equal(scenario.steps[0].handState?.villainStackBB, 16.8);
   assert.deepEqual(scenario.steps[0].potAccounting?.contributionsBB, [2.2, 2.2, 0.5, 1]);
-  const html = renderToStaticMarkup(React.createElement(TrainingSession, { scenarios:[scenario], history:[], title:scenario.title, onRecord:()=>{}, onExit:()=>{}, onComplete:()=>{} }));
+  const html = renderToStaticMarkup(
+    React.createElement(TrainingSession, {
+      scenarios: [scenario],
+      history: [],
+      title: scenario.title,
+      onRecord: () => {},
+      onExit: () => {},
+      onComplete: () => {},
+    }),
+  );
   const summary = html.match(/data-testid="decision-stacks"[^>]*>([\s\S]*?)<\/div>/)?.[1] || '';
   assert.ok(summary.includes('Hero 剩餘 17.8BB'));
   assert.ok(summary.includes('對手剩餘 16.8BB'));
@@ -51,7 +60,8 @@ test('MTT turn lessons teach second barrels, completed draws, low SPR value and 
     ['mtt-turn-missed-draw', 'Fold', 15.9, 34.8, 29.8],
   ] as const;
   for (const [key, best, pot, hero, villain] of expected) {
-    const s = find(key), step = s.steps[0];
+    const s = find(key),
+      step = s.steps[0];
     assert.equal(s.type, 'Tournament');
     assert.equal(step.street, 'Turn');
     assert.equal(step.feedbacks[step.options[0]]!.bestAction, best);
@@ -73,7 +83,8 @@ test('Cash includes distinct 9max, 20–40BB short and over-100BB deep lessons w
     ['cash-deep-nuts', 'Bet big', 45.5, 177.5, 177.5],
   ] as const;
   for (const [key, best, pot, hero, villain] of expected) {
-    const s = find(key), step = s.steps[0];
+    const s = find(key),
+      step = s.steps[0];
     assert.equal(s.type, 'Cash Game');
     assert.equal(step.feedbacks[step.options[0]]!.bestAction, best);
     assert.equal(step.potSize, pot);
@@ -88,7 +99,9 @@ test('Cash includes distinct 9max, 20–40BB short and over-100BB deep lessons w
 });
 
 test('new lessons are legal, conditional and reachable in the catalog and filtered elective panel', () => {
-  const newLessons = practicalCurriculum.filter(s => /course-(?:mtt-turn-|cash-9max-|cash-short-(?:value|draw)|cash-deep-)/.test(s.id));
+  const newLessons = practicalCurriculum.filter(s =>
+    /course-(?:mtt-turn-|cash-9max-|cash-short-(?:value|draw)|cash-deep-)/.test(s.id),
+  );
   assert.ok(newLessons.length >= 10);
   assert.deepEqual(validateScenarios(newLessons), []);
   for (const s of newLessons) {
@@ -102,9 +115,20 @@ test('new lessons are legal, conditional and reachable in the catalog and filter
     const facingBet = (step.potAccounting.callCostBB || 0) > 0;
     assert.ok(facingBet ? !step.options.includes('Check') : !step.options.includes('Call'));
     const track = s.type === 'Tournament' ? 'tournament' : 'cash';
-    const profile = { ...DEFAULT_PLAYER_PROFILE, formats:[track], tableSizes:[s.tableSize!], stackBands:[getStackBand(Number.parseFloat(s.effectiveStack))], focusAreas:[step.street === 'Preflop' ? 'preflop' : 'postflop'] } as typeof DEFAULT_PLAYER_PROFILE;
-    assert.ok(scenarios.some(candidate => candidate.id === s.id && scenarioMatchesTrainingTrack(candidate, track, profile)), `${s.id} must reach automatic training`);
-    const html = renderToStaticMarkup(React.createElement(CurriculumPanel, { track, profile, history:[], onStart:()=>{}, onPreferences:()=>{} }));
+    const profile = {
+      ...DEFAULT_PLAYER_PROFILE,
+      formats: [track],
+      tableSizes: [s.tableSize!],
+      stackBands: [getStackBand(Number.parseFloat(s.effectiveStack))],
+      focusAreas: [step.street === 'Preflop' ? 'preflop' : 'postflop'],
+    } as typeof DEFAULT_PLAYER_PROFILE;
+    assert.ok(
+      scenarios.some(candidate => candidate.id === s.id && scenarioMatchesTrainingTrack(candidate, track, profile)),
+      `${s.id} must reach automatic training`,
+    );
+    const html = renderToStaticMarkup(
+      React.createElement(CurriculumPanel, { track, profile, history: [], onStart: () => {}, onPreferences: () => {} }),
+    );
     const button = html.match(new RegExp(`<button[^>]*data-testid="course-${s.id}"[^>]*>`))?.[0];
     assert.ok(button && !/\sdisabled(?:=|\s|>)/.test(button), `${s.id} must be selectable with matching preferences`);
   }
@@ -112,9 +136,16 @@ test('new lessons are legal, conditional and reachable in the catalog and filter
 
 test('Cash exact-math training is directly selectable while respecting math preferences', () => {
   const profile = { ...DEFAULT_PLAYER_PROFILE, focusAreas: ['math'] as typeof DEFAULT_PLAYER_PROFILE.focusAreas };
-  const html = renderToStaticMarkup(React.createElement(CurriculumPanel, { track:'cash', profile, history:[], onStart:()=>{}, onPreferences:()=>{} }));
+  const html = renderToStaticMarkup(
+    React.createElement(CurriculumPanel, {
+      track: 'cash',
+      profile,
+      history: [],
+      onStart: () => {},
+      onPreferences: () => {},
+    }),
+  );
   const candidates = semanticTeachingScenarios.filter(s => scenarioMatchesTrainingTrack(s, 'cash', profile));
   assert.ok(candidates.length > 0);
   assert.ok(candidates.every(s => html.includes(`data-testid="course-${s.id}"`)));
 });
-

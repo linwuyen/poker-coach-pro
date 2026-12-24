@@ -1,5 +1,7 @@
 # Data Trust Contract
 
+> **Status:** the modules behind P16, P17, P21, P22, P23, P24, P27, P28 and P29 were removed from the codebase because nothing in the shipped app used them. Their sections below are kept as a record of the rules they followed, not as a description of current code.
+
 Poker Coach Pro must fail toward **unknown**, not toward fabricated precision.
 
 ## Trust tiers

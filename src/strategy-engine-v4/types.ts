@@ -1,5 +1,11 @@
 import { GameFormat, Position, StrategySource, TableSize } from '../strategy-engine-v2/types';
-import { PostflopAction, PostflopActionEv, PostflopActionFrequency, PostflopLineAction, PostflopStreet } from '../strategy-engine-v3/types';
+import {
+  PostflopAction,
+  PostflopActionEv,
+  PostflopActionFrequency,
+  PostflopLineAction,
+  PostflopStreet,
+} from '../strategy-engine-v3/types';
 
 export interface MultiwayOpponentState {
   position: Position;

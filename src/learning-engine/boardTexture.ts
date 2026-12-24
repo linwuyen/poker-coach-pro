@@ -21,13 +21,35 @@ export interface BoardTexture {
 }
 
 const RANK_VALUE: Record<string, number> = {
-  '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9,
-  T: 10, J: 11, Q: 12, K: 13, A: 14,
+  '2': 2,
+  '3': 3,
+  '4': 4,
+  '5': 5,
+  '6': 6,
+  '7': 7,
+  '8': 8,
+  '9': 9,
+  T: 10,
+  J: 11,
+  Q: 12,
+  K: 13,
+  A: 14,
 };
-const VALUE_RANK = Object.fromEntries(Object.entries(RANK_VALUE).map(([rank, value]) => [value, rank])) as Record<number, string>;
+const VALUE_RANK = Object.fromEntries(Object.entries(RANK_VALUE).map(([rank, value]) => [value, rank])) as Record<
+  number,
+  string
+>;
 const STRAIGHT_WINDOWS = [
-  [14, 13, 12, 11, 10], [13, 12, 11, 10, 9], [12, 11, 10, 9, 8], [11, 10, 9, 8, 7],
-  [10, 9, 8, 7, 6], [9, 8, 7, 6, 5], [8, 7, 6, 5, 4], [7, 6, 5, 4, 3], [6, 5, 4, 3, 2], [5, 4, 3, 2, 14],
+  [14, 13, 12, 11, 10],
+  [13, 12, 11, 10, 9],
+  [12, 11, 10, 9, 8],
+  [11, 10, 9, 8, 7],
+  [10, 9, 8, 7, 6],
+  [9, 8, 7, 6, 5],
+  [8, 7, 6, 5, 4],
+  [7, 6, 5, 4, 3],
+  [6, 5, 4, 3, 2],
+  [5, 4, 3, 2, 14],
 ];
 
 export function parseBoardCards(value: string): BoardCard[] {
@@ -81,10 +103,19 @@ export function analyzeBoardTexture(value: string): BoardTexture {
   const suitConcentration = cards.length ? Math.max(0, ...suitCounts.values()) / cards.length : 0;
   const pairing = pairingOf(rankCounts);
   const tone = toneOf(cards, suitCounts);
-  const dynamicScore = straightConnectivity * 0.55 + (tone === 'monotone' ? 0.45 : tone === 'two-tone' ? 0.28 : 0) + (pairing === 'unpaired' ? 0.08 : -0.05);
+  const dynamicScore =
+    straightConnectivity * 0.55 +
+    (tone === 'monotone' ? 0.45 : tone === 'two-tone' ? 0.28 : 0) +
+    (pairing === 'unpaired' ? 0.08 : -0.05);
   const dynamics: BoardDynamics = dynamicScore >= 0.62 ? 'dynamic' : dynamicScore >= 0.42 ? 'semi-dynamic' : 'static';
   const highCard = maxValue ? VALUE_RANK[maxValue] : null;
-  const textureId = [pairing, tone, highCard ? `high-${highCard}` : 'no-high', `conn-${Math.round(straightConnectivity * 10)}`, dynamics].join(':');
+  const textureId = [
+    pairing,
+    tone,
+    highCard ? `high-${highCard}` : 'no-high',
+    `conn-${Math.round(straightConnectivity * 10)}`,
+    dynamics,
+  ].join(':');
 
   return {
     cards,
@@ -105,7 +136,8 @@ export function boardTextureDifference(left: BoardTexture, right: BoardTexture):
   if (left.highCard !== right.highCard) differences.push(`high-card:${left.highCard || '-'}→${right.highCard || '-'}`);
   if (left.pairing !== right.pairing) differences.push(`pairing:${left.pairing}→${right.pairing}`);
   if (left.tone !== right.tone) differences.push(`tone:${left.tone}→${right.tone}`);
-  if (Math.abs(left.straightConnectivity - right.straightConnectivity) >= 0.19) differences.push(`connectivity:${left.straightConnectivity.toFixed(2)}→${right.straightConnectivity.toFixed(2)}`);
+  if (Math.abs(left.straightConnectivity - right.straightConnectivity) >= 0.19)
+    differences.push(`connectivity:${left.straightConnectivity.toFixed(2)}→${right.straightConnectivity.toFixed(2)}`);
   if (left.dynamics !== right.dynamics) differences.push(`dynamics:${left.dynamics}→${right.dynamics}`);
   return differences;
 }

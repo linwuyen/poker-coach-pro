@@ -41,7 +41,13 @@ test('ICM rejects a whole payout list when its middle prize is invalid', () => {
 
 test('valid ICM whitespace produces the same selected players and result', () => {
   const clean = calculateIcmWorkbench({ ...icmInput, heroIndex: 2, villainIndex: 1 });
-  const spaced = calculateIcmWorkbench({ ...icmInput, stacks: ' \n25, 40\t18 12 7, ', payouts: ' 40,25 18 ', heroIndex: 2, villainIndex: 1 });
+  const spaced = calculateIcmWorkbench({
+    ...icmInput,
+    stacks: ' \n25, 40\t18 12 7, ',
+    payouts: ' 40,25 18 ',
+    heroIndex: 2,
+    villainIndex: 1,
+  });
   assert.ok(clean?.base);
   assert.deepEqual(spaced, clean);
 });
@@ -73,22 +79,40 @@ const riverRequest = {
 
 test('equity engine rejects unsafe iteration counts even when the board would use exact enumeration', () => {
   for (const iterations of [NaN, Infinity, -Infinity, 0, -1, 999, 1000.5, 100001]) {
-    assert.throws(() => calculateEquity({ ...riverRequest, iterations }), /iterations.*finite integer/i, String(iterations));
+    assert.throws(
+      () => calculateEquity({ ...riverRequest, iterations }),
+      /iterations.*finite integer/i,
+      String(iterations),
+    );
   }
 });
 
 test('equity workbench rejects invalid text instead of using a fallback or silently clamping', () => {
   for (const iterations of ['', 'invalid', 'NaN', 'Infinity', '-Infinity', '0', '999', '1000.5', '100001']) {
-    assert.throws(() => calculateEquityWorkbench('As Ah', 'Ac Kd 7s 2c 3h', 'KK 1', iterations), /iterations.*finite integer/i, iterations);
+    assert.throws(
+      () => calculateEquityWorkbench('As Ah', 'Ac Kd 7s 2c 3h', 'KK 1', iterations),
+      /iterations.*finite integer/i,
+      iterations,
+    );
   }
 });
 
 test('equity Monte Carlo Infinity is rejected promptly in an isolated process', () => {
-  const child = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '--eval', `
+  const child = spawnSync(
+    process.execPath,
+    [
+      '--import',
+      'tsx',
+      '--input-type=module',
+      '--eval',
+      `
     import assert from 'node:assert/strict';
     import { calculateEquity, parseCardsText } from './src/poker/equityEngine.ts';
     assert.throws(() => calculateEquity({ hero: parseCardsText('As Ks'), villainRange: [{ hand: 'QQ' }], iterations: Infinity }), /iterations.*finite integer/i);
-  `], { cwd: process.cwd(), timeout: 3000, encoding: 'utf8', windowsHide: true });
+  `,
+    ],
+    { cwd: process.cwd(), timeout: 3000, encoding: 'utf8', windowsHide: true },
+  );
   assert.equal(child.error, undefined, 'unsafe input must be rejected before any unbounded loop');
   assert.equal(child.status, 0, child.stderr);
 });

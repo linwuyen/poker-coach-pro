@@ -84,11 +84,17 @@ export interface ContrastivePair {
 }
 
 function pairSimilarity(left: PokerBenchRow, right: PokerBenchRow): number {
-  if (left.id === right.id || left.split !== right.split || normalizeDecision(left.correctDecision) === normalizeDecision(right.correctDecision)) return -Infinity;
+  if (
+    left.id === right.id ||
+    left.split !== right.split ||
+    normalizeDecision(left.correctDecision) === normalizeDecision(right.correctDecision)
+  )
+    return -Infinity;
   let score = 0;
   if (left.heroPosition === right.heroPosition) score += 4;
   if (canonicalHolding(left.holding) === canonicalHolding(right.holding)) score += 5;
-  if (left.availableMoves.map(normalizeDecision).join('|') === right.availableMoves.map(normalizeDecision).join('|')) score += 3;
+  if (left.availableMoves.map(normalizeDecision).join('|') === right.availableMoves.map(normalizeDecision).join('|'))
+    score += 3;
   if (Math.abs(left.potSize - right.potSize) <= 5) score += 1;
   if (left.split === 'postflop' && right.split === 'postflop') {
     if (left.evaluationAt === right.evaluationAt) score += 3;
@@ -102,7 +108,9 @@ function pairSimilarity(left: PokerBenchRow, right: PokerBenchRow): number {
 }
 
 export function buildContrastivePairs(rows: PokerBenchRow[], limit = 40): ContrastivePair[] {
-  const sibling = rows.filter(row => solverCorpusRole(row) === 'sibling' && row.availableMoves.length >= 2 && row.correctDecision);
+  const sibling = rows.filter(
+    row => solverCorpusRole(row) === 'sibling' && row.availableMoves.length >= 2 && row.correctDecision,
+  );
   const used = new Set<string>();
   const pairs: ContrastivePair[] = [];
   for (const left of sibling) {

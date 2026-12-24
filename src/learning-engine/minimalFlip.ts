@@ -14,7 +14,11 @@ export interface MinimalFlipEvidence {
 function scenarioBestAction(scenario: Scenario, stepId?: string): string | undefined {
   const step = stepId ? scenario.steps.find(item => item.id === stepId) : scenario.steps[0];
   if (!step) return undefined;
-  const best = new Set(Object.values(step.feedbacks).filter(Boolean).map(item => item!.bestAction));
+  const best = new Set(
+    Object.values(step.feedbacks)
+      .filter(Boolean)
+      .map(item => item!.bestAction),
+  );
   return best.size === 1 ? [...best][0] : undefined;
 }
 
@@ -23,7 +27,9 @@ export function exactScenarioMinimalFlip(scenario: Scenario, stepId?: string): M
   if (!step) return undefined;
   const bestAction = scenarioBestAction(scenario, step.id);
   if (!bestAction) return undefined;
-  const feedback = Object.values(step.feedbacks).find(item => item?.bestAction === bestAction && item.evidence?.sourceConfidence === 'exact-math');
+  const feedback = Object.values(step.feedbacks).find(
+    item => item?.bestAction === bestAction && item.evidence?.sourceConfidence === 'exact-math',
+  );
   const reversal = feedback?.evidence?.reversals?.[0];
   if (!reversal) return undefined;
   const alternatives = step.options.filter(action => action !== bestAction);
@@ -43,7 +49,9 @@ function moveTree(row: PokerBenchRow): string {
 }
 
 export function verifiedSolverMinimalFlip(row: PokerBenchRow, rows: PokerBenchRow[]): MinimalFlipEvidence | undefined {
-  const sameDecisionSurface = rows.filter(candidate => candidate.split === row.split && moveTree(candidate) === moveTree(row));
+  const sameDecisionSurface = rows.filter(
+    candidate => candidate.split === row.split && moveTree(candidate) === moveTree(row),
+  );
   const pairs = buildSemanticDecisionPairs(sameDecisionSurface, { role: 'training', limit: 1200 });
   const pair = pairs.find(item => item.left.id === row.id || item.right.id === row.id);
   if (!pair) return undefined;
@@ -53,7 +61,11 @@ export function verifiedSolverMinimalFlip(row: PokerBenchRow, rows: PokerBenchRo
   if (decisionsMatch(current.correctDecision, neighbor.correctDecision)) return undefined;
   return {
     source: 'verified-solver-pair',
-    change: describeSemanticChange(currentIsLeft ? pair : { ...pair, left: pair.right, right: pair.left, leftValue: pair.rightValue, rightValue: pair.leftValue }),
+    change: describeSemanticChange(
+      currentIsLeft
+        ? pair
+        : { ...pair, left: pair.right, right: pair.left, leftValue: pair.rightValue, rightValue: pair.leftValue },
+    ),
     fromAction: current.correctDecision,
     toAction: neighbor.correctDecision,
     dimension: semanticDimensionLabel(pair.dimension),

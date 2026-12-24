@@ -21,7 +21,11 @@ function hash(value: string): string {
 }
 
 function normalize(value: string): string {
-  return value.toLowerCase().replace(/\s+/g, ' ').trim().replace(/\d+(?:\.\d+)?bb/g, 'Xbb');
+  return value
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\d+(?:\.\d+)?bb/g, 'Xbb');
 }
 
 function stackBand(stackBB: number): string {
@@ -50,7 +54,9 @@ export function canonicalDecisionFamilyId(value: string): string {
   return match?.[1] || value;
 }
 
-export function scenarioDecisionFamilyId(scenario: Pick<Scenario, 'id' | 'decisionFamilyId' | 'reviewSourceId'>): string {
+export function scenarioDecisionFamilyId(
+  scenario: Pick<Scenario, 'id' | 'decisionFamilyId' | 'reviewSourceId'>,
+): string {
   return canonicalDecisionFamilyId(scenario.decisionFamilyId || scenario.reviewSourceId || scenario.id);
 }
 
@@ -71,7 +77,9 @@ export function historyFormat(item: HistoryItem): GameFormatTag | undefined {
 
 export function scenarioContextFamilyId(scenario: Scenario): string {
   const streets = [...new Set(scenario.steps.map(step => step.street))].sort().join('|');
-  const potShape = scenario.steps.map(step => `${step.street}:${potBucket(step.potSize)}:${step.options.slice().sort().join('/')}`).join('|');
+  const potShape = scenario.steps
+    .map(step => `${step.street}:${potBucket(step.potSize)}:${step.options.slice().sort().join('/')}`)
+    .join('|');
   const fields = {
     format: scenarioFormat(scenario),
     tableSize: scenario.tableSize || 'unknown',
@@ -90,7 +98,11 @@ export function historyContextFamilyId(item: HistoryItem): string | undefined {
 }
 
 export function evidenceFamilyId(item: HistoryItem): string | undefined {
-  return item.evidenceFamilyId || historyContextFamilyId(item) || (item.scenarioId ? `scenario:${historyDecisionFamilyId(item)}` : undefined);
+  return (
+    item.evidenceFamilyId ||
+    historyContextFamilyId(item) ||
+    (item.scenarioId ? `scenario:${historyDecisionFamilyId(item)}` : undefined)
+  );
 }
 
 export function evidenceMatchesScenario(item: HistoryItem, scenario: Scenario): boolean {
@@ -119,10 +131,7 @@ export function inferSituationIdsFromScenario(scenario: Scenario): string[] {
  * Decision-local situation evidence. Scenario-wide structural dimensions remain,
  * but street evidence is replaced by exactly the step the player actually saw.
  */
-export function inferSituationIdsFromScenarioStep(
-  scenario: Scenario,
-  step: Pick<ScenarioStep, 'street'>,
-): string[] {
+export function inferSituationIdsFromScenarioStep(scenario: Scenario, step: Pick<ScenarioStep, 'street'>): string[] {
   const ids = new Set(inferSituationIdsFromScenario(scenario).filter(id => !id.startsWith('street.')));
   ids.add(`street.${step.street.toLowerCase()}`);
   return [...ids];

@@ -36,19 +36,35 @@ export interface PopulationExploitEnvelope {
 }
 
 export function populationContextKey(context: StrategyContext): string {
-  return [context.format, context.tableSize, context.spot, context.position, context.villainPosition || '-', context.stackDepthBB, context.anteBB, context.openSizeBB ?? '-'].join('|');
+  return [
+    context.format,
+    context.tableSize,
+    context.spot,
+    context.position,
+    context.villainPosition || '-',
+    context.stackDepthBB,
+    context.anteBB,
+    context.openSizeBB ?? '-',
+  ].join('|');
 }
 
 export function populationProfileToStrategyProfile(input: PopulationExploitProfile): StrategyProfile {
   if (!input || input.schemaVersion !== 1) throw new Error('Population exploit profile schemaVersion must be 1.');
-  if (!input.id || !input.version || !input.name) throw new Error('Population exploit profile requires id, version and name.');
-  if (!input.source?.reference || !input.source?.methodology || !input.source?.population || !input.source?.generatedAt) {
+  if (!input.id || !input.version || !input.name)
+    throw new Error('Population exploit profile requires id, version and name.');
+  if (
+    !input.source?.reference ||
+    !input.source?.methodology ||
+    !input.source?.population ||
+    !input.source?.generatedAt
+  ) {
     throw new Error(`${input.id}: population exploit requires reference, methodology, population and generatedAt.`);
   }
   if (!Number.isFinite(input.source.sampleSize) || input.source.sampleSize < MIN_POPULATION_SAMPLE) {
     throw new Error(`${input.id}: population sampleSize must be at least ${MIN_POPULATION_SAMPLE}.`);
   }
-  if (!input.exploitRanges || !Object.keys(input.exploitRanges).length) throw new Error(`${input.id}: exploitRanges cannot be empty.`);
+  if (!input.exploitRanges || !Object.keys(input.exploitRanges).length)
+    throw new Error(`${input.id}: exploitRanges cannot be empty.`);
   if (input.evByHand && !input.evMethodology) throw new Error(`${input.id}: EV data requires evMethodology.`);
   const profile: StrategyProfile = {
     schemaVersion: 2,
@@ -80,8 +96,9 @@ export function importPopulationExploitEnvelope(
   raw: string | PopulationExploitEnvelope,
   existingProfiles: StrategyProfile[] = [],
 ): { profiles: StrategyProfile[]; warnings: string[] } {
-  const envelope = typeof raw === 'string' ? JSON.parse(raw) as PopulationExploitEnvelope : raw;
-  if (!envelope || envelope.schemaVersion !== 1 || !Array.isArray(envelope.profiles)) throw new Error('Invalid population exploit envelope.');
+  const envelope = typeof raw === 'string' ? (JSON.parse(raw) as PopulationExploitEnvelope) : raw;
+  if (!envelope || envelope.schemaVersion !== 1 || !Array.isArray(envelope.profiles))
+    throw new Error('Invalid population exploit envelope.');
   const converted = envelope.profiles.map(populationProfileToStrategyProfile);
   const merged = mergeImmutableProfiles(existingProfiles, converted);
   const existingKeys = new Set(existingProfiles.map(profile => `${profile.id}@${profile.version}`));
@@ -90,9 +107,11 @@ export function importPopulationExploitEnvelope(
 }
 
 export function isEvidenceBackedPopulationProfile(profile: StrategyProfile): boolean {
-  return profile.source.type === 'population'
-    && profile.source.trustTier === 'population-exploit'
-    && Boolean(profile.source.reference)
-    && typeof profile.source.sampleSize === 'number'
-    && profile.source.sampleSize >= MIN_POPULATION_SAMPLE;
+  return (
+    profile.source.type === 'population' &&
+    profile.source.trustTier === 'population-exploit' &&
+    Boolean(profile.source.reference) &&
+    typeof profile.source.sampleSize === 'number' &&
+    profile.source.sampleSize >= MIN_POPULATION_SAMPLE
+  );
 }

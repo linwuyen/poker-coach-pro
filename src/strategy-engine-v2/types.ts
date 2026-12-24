@@ -5,7 +5,13 @@ export type StrategyAction = 'raise' | 'call' | 'limp' | 'fold' | 'allIn';
 export type Position = 'utg' | 'utg1' | 'utg2' | 'mp' | 'hj' | 'co' | 'btn' | 'sb' | 'bb';
 export type HandClass = 'pair' | 'suited' | 'offsuit';
 export type StrategySourceType = 'heuristic' | 'solver' | 'expert' | 'population' | 'derived';
-export type StrategyTrustTier = 'verified-solver' | 'exact-math' | 'population-exploit' | 'expert-baseline' | 'derived-interpolation' | 'heuristic-estimate';
+export type StrategyTrustTier =
+  | 'verified-solver'
+  | 'exact-math'
+  | 'population-exploit'
+  | 'expert-baseline'
+  | 'derived-interpolation'
+  | 'heuristic-estimate';
 export type StrategyMode = 'theory' | 'exploit';
 export type VillainArchetype = 'population' | 'nit' | 'tag' | 'lag' | 'calling-station';
 

@@ -102,18 +102,24 @@ export function buildScenarioAnalysisContext(
 ): AnalysisContext {
   const heroCards = scenario.holeCards.map(cardToCode);
   const boardCards = step.communityCards.map(cardToCode);
-  const decisionMath = extractDecisionMathContext(
-    step.potOdds ? `Pot Odds ${step.potOdds}` : '',
-    step.options,
-  );
+  const decisionMath = extractDecisionMathContext(step.potOdds ? `Pot Odds ${step.potOdds}` : '', step.options);
   const { heroStackBB, villainStackBB } = step.handState || {};
-  const currentStacksKnown = typeof heroStackBB === 'number' && Number.isFinite(heroStackBB) && heroStackBB >= 0
-    && typeof villainStackBB === 'number' && Number.isFinite(villainStackBB) && villainStackBB >= 0;
+  const currentStacksKnown =
+    typeof heroStackBB === 'number' &&
+    Number.isFinite(heroStackBB) &&
+    heroStackBB >= 0 &&
+    typeof villainStackBB === 'number' &&
+    Number.isFinite(villainStackBB) &&
+    villainStackBB >= 0;
   // Scenario-level depth describes its initial decision, not every later street.
   // A current Hero stack alone cannot establish the opponent's effective stack.
-  const initialDepthApplies = step.id === scenario.steps[0]?.id && heroStackBB === undefined && villainStackBB === undefined;
-  const effectiveStackBB = currentStacksKnown ? Math.min(heroStackBB, villainStackBB)
-    : initialDepthApplies ? numberFrom(scenario.effectiveStack, /^\s*([0-9]+(?:\.[0-9]+)?)\s*BB\s*$/i) : undefined;
+  const initialDepthApplies =
+    step.id === scenario.steps[0]?.id && heroStackBB === undefined && villainStackBB === undefined;
+  const effectiveStackBB = currentStacksKnown
+    ? Math.min(heroStackBB, villainStackBB)
+    : initialDepthApplies
+      ? numberFrom(scenario.effectiveStack, /^\s*([0-9]+(?:\.[0-9]+)?)\s*BB\s*$/i)
+      : undefined;
 
   return {
     schemaVersion: 1,
@@ -144,8 +150,8 @@ export function buildScenarioAnalysisContext(
 
 /** Keep the displayed row and its submission together while history writes are queued. */
 export function buildPokerBenchAnalysisContext(row: PokerBenchRow, item: HistoryItem): AnalysisContext {
-  const codes = (value: string) => [...value.matchAll(/([2-9TJQKA])([cdhs])/gi)]
-    .map(match => `${match[1].toUpperCase()}${match[2].toLowerCase()}`);
+  const codes = (value: string) =>
+    [...value.matchAll(/([2-9TJQKA])([cdhs])/gi)].map(match => `${match[1].toUpperCase()}${match[2].toLowerCase()}`);
   const heroCards = codes(row.holding);
   return {
     schemaVersion: 1,
@@ -187,7 +193,9 @@ function codesWithin(element: Element | null): string[] {
 }
 
 export function captureCurrentAnalysisContext(doc: Document = document): AnalysisContext | null {
-  const session = doc.querySelector('[data-testid="solver-decision-session"], [data-testid="frictionless-training-session"]');
+  const session = doc.querySelector(
+    '[data-testid="solver-decision-session"], [data-testid="frictionless-training-session"]',
+  );
   if (!session) return null;
   const history = latestHistoryItem();
   const solverHole = codesWithin(session.querySelector('[data-testid="solver-hole-cards"]'));
@@ -196,12 +204,15 @@ export function captureCurrentAnalysisContext(doc: Document = document): Analysi
   const heroCards = solverHole.length === 2 ? solverHole : allCards.slice(-2);
   const boardCards = solverHole.length === 2 ? solverBoard : allCards.slice(0, Math.max(0, allCards.length - 2));
   const text = session.textContent || '';
-  const actionLabels = Array.from(session.querySelectorAll<HTMLElement>('[data-testid="decision-action"], [data-testid="solver-action"]'))
+  const actionLabels = Array.from(
+    session.querySelectorAll<HTMLElement>('[data-testid="decision-action"], [data-testid="solver-action"]'),
+  )
     .map(node => node.textContent?.trim() || '')
     .filter(Boolean);
   const decisionMath = extractDecisionMathContext(text, actionLabels);
   const trainingType = typeof history?.trainingType === 'string' ? history.trainingType : undefined;
-  const source: AnalysisContext['source'] = trainingType === 'solver-corpus' ? 'pokerbench' : trainingType === 'scenario' ? 'scenario' : 'unknown';
+  const source: AnalysisContext['source'] =
+    trainingType === 'solver-corpus' ? 'pokerbench' : trainingType === 'scenario' ? 'scenario' : 'unknown';
   return {
     schemaVersion: 1,
     capturedAt: Date.now(),
@@ -224,7 +235,12 @@ export function captureCurrentAnalysisContext(doc: Document = document): Analysi
     selectedAction: typeof history?.selectedAction === 'string' ? history.selectedAction : undefined,
     bestAction: typeof history?.bestAction === 'string' ? history.bestAction : undefined,
     truthTier: typeof history?.truthTier === 'string' ? history.truthTier : undefined,
-    truthSource: typeof history?.truthSourceRef === 'string' ? history.truthSourceRef : typeof history?.truthSourceId === 'string' ? history.truthSourceId : undefined,
+    truthSource:
+      typeof history?.truthSourceRef === 'string'
+        ? history.truthSourceRef
+        : typeof history?.truthSourceId === 'string'
+          ? history.truthSourceId
+          : undefined,
   };
 }
 
@@ -244,7 +260,9 @@ export function readAnalysisContextFromHash(hash = window.location.hash): Analys
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as AnalysisContext;
-    return value?.schemaVersion === 1 && Array.isArray(value.heroCards) && Array.isArray(value.boardCards) ? value : null;
+    return value?.schemaVersion === 1 && Array.isArray(value.heroCards) && Array.isArray(value.boardCards)
+      ? value
+      : null;
   } catch {
     return null;
   }

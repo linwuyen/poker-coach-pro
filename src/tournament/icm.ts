@@ -4,7 +4,10 @@ export interface IcmPlayer {
   /** One-based finishing place for a player who already has stack 0. */
   eliminatedPlace?: number;
 }
-export interface IcmResult { equities: Record<string, number>; totalPayout: number; }
+export interface IcmResult {
+  equities: Record<string, number>;
+  totalPayout: number;
+}
 /** Bounds the exponential exact calculation before allocating subset tables. */
 export const MAX_EXACT_ICM_PLAYERS = 16;
 /** Conservative n*2^n work across distinct terminal states in one FGS request. */
@@ -79,7 +82,9 @@ export interface FgsActionResult extends FgsResult {
   deltaVsBest: number;
 }
 
-function clonePlayers(players: IcmPlayer[]): IcmPlayer[] { return players.map(player => ({ ...player })); }
+function clonePlayers(players: IcmPlayer[]): IcmPlayer[] {
+  return players.map(player => ({ ...player }));
+}
 
 /** Relative roundoff tolerance, including very small payout denominations. */
 function sameUtility(left: number, right: number): boolean {
@@ -94,22 +99,37 @@ function withEliminationPlaces(players: IcmPlayer[]): IcmPlayer[] {
   const usedPlaces = new Set<number>();
   for (const player of next) {
     if (player.eliminatedPlace === undefined) continue;
-    if (player.stack > 0 || !Number.isInteger(player.eliminatedPlace) || player.eliminatedPlace <= activeCount || player.eliminatedPlace > next.length || usedPlaces.has(player.eliminatedPlace)) {
+    if (
+      player.stack > 0 ||
+      !Number.isInteger(player.eliminatedPlace) ||
+      player.eliminatedPlace <= activeCount ||
+      player.eliminatedPlace > next.length ||
+      usedPlaces.has(player.eliminatedPlace)
+    ) {
       throw new Error('eliminatedPlace must be a unique finishing place below every live player.');
     }
     usedPlaces.add(player.eliminatedPlace);
   }
   const unspecified = next.filter(player => player.stack === 0 && player.eliminatedPlace === undefined);
-  if (unspecified.length > 1) throw new Error('Multiple eliminated players require explicit eliminatedPlace finishing order.');
+  if (unspecified.length > 1)
+    throw new Error('Multiple eliminated players require explicit eliminatedPlace finishing order.');
   if (unspecified.length === 1) {
-    const remainingPlaces = Array.from({ length: next.length - activeCount }, (_, index) => activeCount + index + 1).filter(place => !usedPlaces.has(place));
+    const remainingPlaces = Array.from(
+      { length: next.length - activeCount },
+      (_, index) => activeCount + index + 1,
+    ).filter(place => !usedPlaces.has(place));
     unspecified[0].eliminatedPlace = remainingPlaces[0];
   }
   return next;
 }
 
 function payoutEquities(players: IcmPlayer[], payouts: number[]): Record<string, number> {
-  const equities = Object.fromEntries(players.map(player => [player.id, player.eliminatedPlace === undefined ? 0 : payouts[player.eliminatedPlace - 1] || 0])) as Record<string, number>;
+  const equities = Object.fromEntries(
+    players.map(player => [
+      player.id,
+      player.eliminatedPlace === undefined ? 0 : payouts[player.eliminatedPlace - 1] || 0,
+    ]),
+  ) as Record<string, number>;
   const live = players.filter(player => player.stack > 0);
   // All finishing orders with the same remaining-player set have identical
   // next-place probabilities. Merge their probability mass once per subset:
@@ -136,7 +156,7 @@ function payoutEquities(players: IcmPlayer[], payouts: number[]): Record<string,
     for (let remaining = mask; remaining; remaining &= remaining - 1) {
       const bit = remaining & -remaining;
       const player = live[31 - Math.clz32(bit)];
-      const nextProbability = probability[mask] * (player.stack / largestStack[mask]) / stacks[mask];
+      const nextProbability = (probability[mask] * (player.stack / largestStack[mask])) / stacks[mask];
       equities[player.id] += nextProbability * (payouts[place] || 0);
       probability[mask ^ bit] += nextProbability;
     }
@@ -145,18 +165,28 @@ function payoutEquities(players: IcmPlayer[], payouts: number[]): Record<string,
 }
 
 function validateIcmInputs(players: IcmPlayer[], payouts: number[]): void {
-  if (players.some(player => player.stack < 0 || !Number.isFinite(player.stack))) throw new Error('Stacks must be finite and non-negative.');
+  if (players.some(player => player.stack < 0 || !Number.isFinite(player.stack)))
+    throw new Error('Stacks must be finite and non-negative.');
   const ids = new Set(players.map(player => player.id));
-  if (ids.size !== players.length || players.some(player => !player.id)) throw new Error('Player ids must be unique and non-empty.');
-  if (payouts.some(value => value < 0 || !Number.isFinite(value))) throw new Error('Payouts must be finite and non-negative.');
-  if (payouts.length > players.length) throw new Error('Payouts cannot include more places than the supplied player roster.');
-  if (players.filter(player => player.stack > 0).length > MAX_EXACT_ICM_PLAYERS) throw new Error(`Exact ICM supports at most ${MAX_EXACT_ICM_PLAYERS} live players; keep the complete roster and use a larger-field model instead of omitting players.`);
+  if (ids.size !== players.length || players.some(player => !player.id))
+    throw new Error('Player ids must be unique and non-empty.');
+  if (payouts.some(value => value < 0 || !Number.isFinite(value)))
+    throw new Error('Payouts must be finite and non-negative.');
+  if (payouts.length > players.length)
+    throw new Error('Payouts cannot include more places than the supplied player roster.');
+  if (players.filter(player => player.stack > 0).length > MAX_EXACT_ICM_PLAYERS)
+    throw new Error(
+      `Exact ICM supports at most ${MAX_EXACT_ICM_PLAYERS} live players; keep the complete roster and use a larger-field model instead of omitting players.`,
+    );
 }
 
 export function calculateIcm(players: IcmPlayer[], payouts: number[]): IcmResult {
   if (!players.length) return { equities: {}, totalPayout: 0 };
   validateIcmInputs(players, payouts);
-  return { equities: payoutEquities(withEliminationPlaces(players), payouts), totalPayout: payouts.reduce((sum, value) => sum + value, 0) };
+  return {
+    equities: payoutEquities(withEliminationPlaces(players), payouts),
+    totalPayout: payouts.reduce((sum, value) => sum + value, 0),
+  };
 }
 
 export function satellitePayouts(seats: number, ticketValue = 1): number[] {
@@ -164,14 +194,25 @@ export function satellitePayouts(seats: number, ticketValue = 1): number[] {
   return Array.from({ length: count }, () => Math.max(0, ticketValue));
 }
 
-function resolveAllIn(players: IcmPlayer[], heroId: string, villainId: string, amount: number, heroWins: boolean): IcmPlayer[] {
+function resolveAllIn(
+  players: IcmPlayer[],
+  heroId: string,
+  villainId: string,
+  amount: number,
+  heroWins: boolean,
+): IcmPlayer[] {
   const next = clonePlayers(players);
   const hero = next.find(player => player.id === heroId);
   const villain = next.find(player => player.id === villainId);
   if (!hero || !villain) throw new Error('Hero and villain must exist.');
   const atRisk = Math.min(amount, hero.stack, villain.stack);
-  if (heroWins) { hero.stack += atRisk; villain.stack -= atRisk; }
-  else { hero.stack -= atRisk; villain.stack += atRisk; }
+  if (heroWins) {
+    hero.stack += atRisk;
+    villain.stack -= atRisk;
+  } else {
+    hero.stack -= atRisk;
+    villain.stack += atRisk;
+  }
   // Existing zero-stack players keep their earned place; the newly eliminated
   // player finishes immediately below the players alive before this contest.
   const eliminated = next.find(player => player.stack === 0 && player.eliminatedPlace === undefined);
@@ -182,9 +223,16 @@ function resolveAllIn(players: IcmPlayer[], heroId: string, villainId: string, a
 export function calculateHeadsUpIcmRisk(input: HeadsUpRiskInput): HeadsUpRiskResult {
   const hero = input.players.find(player => player.id === input.heroId);
   const villain = input.players.find(player => player.id === input.villainId);
-  if (!hero || !villain || hero.id === villain.id || hero.stack <= 0 || villain.stack <= 0) throw new Error('Hero and villain must be distinct live players.');
-  if (!Number.isFinite(input.amountAtRisk) || input.amountAtRisk < 0 || input.amountAtRisk > Math.min(hero.stack, villain.stack)) throw new Error('amountAtRisk must be finite and within the effective stack risk.');
-  if (!Number.isFinite(input.showdownEquity) || input.showdownEquity < 0 || input.showdownEquity > 1) throw new Error('showdownEquity must be finite and in [0,1].');
+  if (!hero || !villain || hero.id === villain.id || hero.stack <= 0 || villain.stack <= 0)
+    throw new Error('Hero and villain must be distinct live players.');
+  if (
+    !Number.isFinite(input.amountAtRisk) ||
+    input.amountAtRisk < 0 ||
+    input.amountAtRisk > Math.min(hero.stack, villain.stack)
+  )
+    throw new Error('amountAtRisk must be finite and within the effective stack risk.');
+  if (!Number.isFinite(input.showdownEquity) || input.showdownEquity < 0 || input.showdownEquity > 1)
+    throw new Error('showdownEquity must be finite and in [0,1].');
   const showdownEquity = input.showdownEquity;
   const players = withEliminationPlaces(input.players);
   const current = calculateIcm(players, input.payouts).equities[input.heroId] || 0;
@@ -272,11 +320,18 @@ function newFgsWork(payouts: number[]): FgsWork {
 
 function registerFgsState(players: IcmPlayer[], work: FgsWork): string {
   // Roster order is immaterial; earned finishing places are part of utility.
-  const key = JSON.stringify([...players].sort((left, right) => left.id.localeCompare(right.id)).map(player => [player.id, player.stack, player.eliminatedPlace ?? null]));
+  const key = JSON.stringify(
+    [...players]
+      .sort((left, right) => left.id.localeCompare(right.id))
+      .map(player => [player.id, player.stack, player.eliminatedPlace ?? null]),
+  );
   if (!work.states.has(key)) {
     const liveCount = players.filter(player => player.stack > 0).length;
     work.estimatedWork += liveCount * 2 ** liveCount;
-    if (work.estimatedWork > MAX_FGS_EXACT_WORK) throw new Error(`FGS exact computation work budget exceeded (${MAX_FGS_EXACT_WORK}); use a smaller explicit tree or an offline model. No partial result was calculated; do not omit players from a roster.`);
+    if (work.estimatedWork > MAX_FGS_EXACT_WORK)
+      throw new Error(
+        `FGS exact computation work budget exceeded (${MAX_FGS_EXACT_WORK}); use a smaller explicit tree or an offline model. No partial result was calculated; do not omit players from a roster.`,
+      );
     work.states.set(key, players);
   }
   return key;
@@ -291,7 +346,9 @@ function validateNodeState(players: IcmPlayer[], expectedIds?: Set<string>): Set
 }
 
 function addWeighted(target: Record<string, number>, source: Record<string, number>, weight: number): void {
-  Object.entries(source).forEach(([id, value]) => { target[id] = (target[id] || 0) + value * weight; });
+  Object.entries(source).forEach(([id, value]) => {
+    target[id] = (target[id] || 0) + value * weight;
+  });
 }
 
 function prepareFgsNode(
@@ -310,13 +367,20 @@ function prepareFgsNode(
   if (accumulator.objects.has(node)) throw new Error('FGS tree must be acyclic.');
   accumulator.ids.add(node.id);
   accumulator.objects.add(node);
-  let players = node.players ? clonePlayers(node.players) : inheritedPlayers ? clonePlayers(inheritedPlayers) : undefined;
+  let players = node.players
+    ? clonePlayers(node.players)
+    : inheritedPlayers
+      ? clonePlayers(inheritedPlayers)
+      : undefined;
   if (!players) throw new Error(`FGS node ${node.id} has no chip state to inherit.`);
   const ids = validateNodeState(players, expectedIds);
   if (inheritedPlayers) {
     for (const prior of inheritedPlayers.filter(player => player.stack === 0)) {
       const current = players.find(player => player.id === prior.id)!;
-      if (current.stack !== 0 || (current.eliminatedPlace !== undefined && current.eliminatedPlace !== prior.eliminatedPlace)) {
+      if (
+        current.stack !== 0 ||
+        (current.eliminatedPlace !== undefined && current.eliminatedPlace !== prior.eliminatedPlace)
+      ) {
         throw new Error('An eliminated player must stay finished at the same eliminatedPlace.');
       }
       current.eliminatedPlace = prior.eliminatedPlace;
@@ -334,9 +398,11 @@ function prepareFgsNode(
   if (probabilities.some(value => typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1)) {
     throw new Error(`FGS children of ${node.id} require finite probabilities in [0,1].`);
   }
-  const totalProbability = probabilities.reduce((sum, value) => sum + (value || 0), 0);
+  const totalProbability = probabilities.reduce<number>((sum, value) => sum + (value || 0), 0);
   if (Math.abs(totalProbability - 1) > 1e-6) throw new Error(`FGS children of ${node.id} probabilities must sum to 1.`);
-  const preparedChildren = children.map(child => prepareFgsNode(child, players, work, accumulator, ids, depth + 1, maxNodes));
+  const preparedChildren = children.map(child =>
+    prepareFgsNode(child, players, work, accumulator, ids, depth + 1, maxNodes),
+  );
   accumulator.objects.delete(node);
   return { ids, probability: node.probability || 0, children: preparedChildren };
 }
@@ -391,7 +457,10 @@ export function compareFgsActions(actions: FgsActionTree[], payouts: number[], h
   if (!actions.length) return [];
   const work = newFgsWork(payouts);
   // All actions share one budget/cache and complete preflight before any ICM.
-  const prepared = actions.map(action => ({ action: action.action, input: prepareFgsInput({ root: action.root, payouts, heroId }, work) }));
+  const prepared = actions.map(action => ({
+    action: action.action,
+    input: prepareFgsInput({ root: action.root, payouts, heroId }, work),
+  }));
   const raw = prepared.map(action => ({ action: action.action, ...evaluatePreparedFgs(action.input, work) }));
   const best = Math.max(...raw.map(result => result.heroEquity));
   return raw

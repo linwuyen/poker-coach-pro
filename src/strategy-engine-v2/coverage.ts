@@ -88,7 +88,11 @@ function sameOptionalNumber(actual: number | undefined, observed: number | undef
 
 function normalizeObservedHand(query: StrategyQuery): string | undefined {
   if (!query.hand) return undefined;
-  try { return normalizeHand(query.hand); } catch { return undefined; }
+  try {
+    return normalizeHand(query.hand);
+  } catch {
+    return undefined;
+  }
 }
 
 function isExactVerifiedMatch(profile: StrategyProfile, query: StrategyQuery, hand: string): boolean {
@@ -120,7 +124,10 @@ export function findExactVerifiedTruthProfiles(profiles: StrategyProfile[], quer
  * Automated grading gets a profile only when the exact match set has cardinality one.
  * Zero matches are Unknown; multiple matching solver versions are Ambiguous/Unknown rather than array-order truth.
  */
-export function findExactVerifiedTruthProfile(profiles: StrategyProfile[], query: StrategyQuery): StrategyProfile | undefined {
+export function findExactVerifiedTruthProfile(
+  profiles: StrategyProfile[],
+  query: StrategyQuery,
+): StrategyProfile | undefined {
   const matches = findExactVerifiedTruthProfiles(profiles, query);
   return matches.length === 1 ? matches[0] : undefined;
 }
@@ -134,14 +141,19 @@ export interface VerifiedActionRegret {
   evLossBB: number;
 }
 
-export function verifiedActionRegret(profile: StrategyProfile, handInput: string, chosenAction: StrategyAction): VerifiedActionRegret | undefined {
+export function verifiedActionRegret(
+  profile: StrategyProfile,
+  handInput: string,
+  chosenAction: StrategyAction,
+): VerifiedActionRegret | undefined {
   if (profile.source.trustTier !== 'verified-solver') return undefined;
   const hand = normalizeHand(handInput);
   const actionEv = profile.evByHand?.[hand];
-  if (!actionEv || typeof actionEv[chosenAction] !== 'number' || !Number.isFinite(actionEv[chosenAction])) return undefined;
-  const available = ACTIONS
-    .map(action => [action, actionEv[action]] as const)
-    .filter((entry): entry is readonly [StrategyAction, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1]));
+  if (!actionEv || typeof actionEv[chosenAction] !== 'number' || !Number.isFinite(actionEv[chosenAction]))
+    return undefined;
+  const available = ACTIONS.map(action => [action, actionEv[action]] as const).filter(
+    (entry): entry is readonly [StrategyAction, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1]),
+  );
   if (available.length < 2) return undefined;
   const [bestAction, bestEvBB] = available.sort((a, b) => b[1] - a[1])[0];
   const chosenEvBB = actionEv[chosenAction] as number;

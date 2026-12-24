@@ -71,7 +71,7 @@ export async function pullCloudBackup(
     headers: bearerToken ? { Authorization: `Bearer ${bearerToken}` } : undefined,
   });
   if (!response.ok) throw new Error(`下載備份失敗：HTTP ${response.status}`);
-  return decryptBackup(await response.json() as EncryptedBackupEnvelope, passphrase);
+  return decryptBackup((await response.json()) as EncryptedBackupEnvelope, passphrase);
 }
 
 export async function encryptBackup(backup: TrainingBackup, passphrase: string): Promise<EncryptedBackupEnvelope> {
@@ -107,8 +107,15 @@ export async function decryptBackup(envelope: EncryptedBackupEnvelope, passphras
   }
 }
 
-async function deriveKey(passphrase: string, salt: Uint8Array, iterations: number, usages: KeyUsage[]): Promise<CryptoKey> {
-  const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+async function deriveKey(
+  passphrase: string,
+  salt: Uint8Array,
+  iterations: number,
+  usages: KeyUsage[],
+): Promise<CryptoKey> {
+  const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, [
+    'deriveKey',
+  ]);
   return crypto.subtle.deriveKey(
     { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
     baseKey,
@@ -120,7 +127,9 @@ async function deriveKey(passphrase: string, salt: Uint8Array, iterations: numbe
 
 function toBase64(value: Uint8Array): string {
   let binary = '';
-  value.forEach(byte => { binary += String.fromCharCode(byte); });
+  value.forEach(byte => {
+    binary += String.fromCharCode(byte);
+  });
   return btoa(binary);
 }
 
