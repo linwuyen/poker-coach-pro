@@ -240,17 +240,19 @@ export function InfiniteTrainingTable({ scenarioBank, history, onRecord, onExit,
         <span className="flex items-center gap-1.5 font-semibold text-emerald-300"><InfinityIcon className="h-4 w-4" />{trainingTrackLabel(track)}</span>
         <span data-testid="infinite-source" className="rounded-full border border-slate-700 bg-slate-950/45 px-2.5 py-1">{sourceLabel}</span>
         <span className="flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5" />{candidate.truthLabel}</span>
-        <span data-testid="infinite-dimensions" className="font-mono text-[11px] text-slate-500">{candidate.street} · {candidate.position || '?'} · {candidate.stackBand}</span>
-        {learningSignal && <span data-testid="active-learning-signal" className="rounded-full border border-cyan-500/20 bg-cyan-500/8 px-2.5 py-1 text-cyan-200">Learning priority {Math.round(learningSignal.priorityScore * 100)}% · uncertainty {Math.round(learningSignal.uncertainty * 100)}%</span>}
         {(targetedActive || targetedQueue.length > 0) && <span data-testid="targeted-review-status" className="flex items-center gap-1 rounded-full border border-amber-500/20 bg-amber-500/8 px-2.5 py-1 text-amber-200"><Target className="h-3.5 w-3.5" />針對複習 · 尚有 {targetedQueue.length + (targetedActive ? 1 : 0)} 題{targetedReason ? ` · ${targetedReason}` : ''}</span>}
       </div>
-      <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-500">
-        <span>{summary.usable.toLocaleString()} usable</span>
-        <span>P/F/T/R {summary.byStreet.Preflop}/{summary.byStreet.Flop}/{summary.byStreet.Turn}/{summary.byStreet.River}</span>
-        <span>{summary.distinctPositions} positions</span>
-        <span>{summary.deduplicated} deduped</span>
-        <span className="flex items-center gap-1"><Database className="h-3.5 w-3.5" />PB {pokerBenchState === 'ready' ? summary.bySource.pokerbench.toLocaleString() : pokerBenchState}</span>
-      </div>
+      <details data-testid="infinite-pool-details" className="w-full text-[11px] text-slate-500">
+        <summary className="cursor-pointer select-none hover:text-slate-300">選題細節</summary>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <span data-testid="infinite-dimensions" className="font-mono text-[11px] text-slate-500">{candidate.street} · {candidate.position || '?'} · {candidate.stackBand}</span>
+          {learningSignal && <span data-testid="active-learning-signal" className="rounded-full border border-cyan-500/20 bg-cyan-500/8 px-2.5 py-1 text-cyan-200">學習優先度 {Math.round(learningSignal.priorityScore * 100)}% · 不確定度 {Math.round(learningSignal.uncertainty * 100)}%</span>}
+          <span>可練 {summary.usable.toLocaleString()} 手</span>
+          <span>翻前／翻牌／轉牌／河牌 {summary.byStreet.Preflop}/{summary.byStreet.Flop}/{summary.byStreet.Turn}/{summary.byStreet.River}</span>
+          <span>{summary.distinctPositions} 個位置</span>
+          <span className="flex items-center gap-1"><Database className="h-3.5 w-3.5" />PokerBench {pokerBenchState === 'ready' ? `${summary.bySource.pokerbench.toLocaleString()} 筆` : pokerBenchState === 'loading' ? '載入中' : '離線'}</span>
+        </div>
+      </details>
     </section>
     {plan && plan.candidate.id === candidate.id && <p data-testid="learning-lane" data-lane={plan.lane} className="mx-auto flex max-w-5xl items-center gap-2 px-2 text-xs text-cyan-200"><Layers className="h-3.5 w-3.5" />{plan.reason}</p>}
     {ruleCard && ruleCardOpen && <section data-testid="concept-rule-card" className="mx-auto max-w-5xl rounded-2xl border border-amber-500/25 bg-amber-500/6 p-4">
