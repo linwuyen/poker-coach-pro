@@ -28,7 +28,7 @@ Fold / Check / Call / Bet / Raise / Jam
 
 ## Cash / MTT 課程與測驗
 
-「今天」和「訓練」頁可直接選修課程；先顯示符合桌型、有效籌碼與主題偏好的課數。Cash10堂策略課涵蓋開池、3-bet、防守、翻後、薄價值、抓詐唬與短碼；MTT10堂策略課涵蓋10/15/20/30/40BB與錦標賽效用，另有12堂精確效用算術。
+「今天」和「訓練」頁可直接選修課程；先顯示符合桌型、有效籌碼與主題偏好的課數。Cash 策略課涵蓋開池、3-bet、防守、翻後、薄價值、抓詐唬、短碼、深碼與 9-max 多人底池；MTT 策略課涵蓋 10/15/20/30/40BB、Turn 決策與錦標賽效用，另有精確效用算術。精確算術題在選修清單中收成系列，一鍵練下一題。課數見下方題庫數量表。
 
 策略課的前提在作答前顯示，屬條件式教學，不是完整solver範圍。每次MTT Hidden Exam在預設偏好下提供25道新數值題，平衡chip EV、ICM、衛星與立即PKO賞金。曝光過的題目不再算未見測驗；已曝光holdout只在到期時供複習。
 
@@ -40,13 +40,12 @@ ICM精確計算上限為16名仍有籌碼的玩家，必須保留完整名單；
 
 Generator 統一三種來源，並保留各自的證據限制：
 
-1. **248 production scenarios**
-   - 184 declared family IDs, including 20 practical lessons and 12 bounded MTT utility exercises
-   - The64 rendered cash math lessons contain48 independent numeric inputs; declared IDs are not independent learning evidence
-   - 64 suit-isomorphic retrieval instances
+1. **Production scenarios**
+   - 核心情境、實戰策略課、Cash 精確算術題、MTT 效用算術與花色同構重現
+   - 重複的數值輸入與花色同構不算獨立學習證據
    - 經 scenario semantic validator 驗證
-2. **528 strategy-equivalent variants**
-   - 由 88 core scenarios × 6 產生
+2. **Strategy-equivalent variants**
+   - 由每個 core scenario × 6 產生
    - 只做全域 suit permutation
    - 不擅自改 stack、position、bet size、range 或 board rank
 3. **PokerBench pinned solver corpus**
@@ -77,6 +76,30 @@ source balancing + leak/review weighting
   ↓
 下一手
 ```
+
+### 題庫數量
+
+下表由程式碼直接算出。缺少桌型的題目不會通過偏好篩選，所以「可練」數量小於來源總數。
+
+<!-- stats:start -->
+<!-- 由 `npm run readme:stats` 產生，請勿手動修改。 -->
+
+| 項目 | 數量 |
+| --- | --- |
+| 題庫情境（含花色同構重現） | 294 |
+| 宣告題族 | 206 |
+| 核心情境 | 88 |
+| 花色同構重現 | 64 |
+| Cash 精確算術題／獨立數值輸入 | 64 / 48 |
+| 策略課：Cash／MTT | 19 / 15 |
+| MTT 效用算術練習 | 12 |
+| 花色置換變式 | 528 |
+| PokerBench 資料列：翻前／翻後 | 1,000 / 10,000 |
+| 未標桌型、不進訓練池的情境 | 6 |
+| 預設偏好、未載入 PokerBench 時可練：Cash | 406 手／119 題族 |
+| 預設偏好、未載入 PokerBench 時可練：MTT | 191 手／53 題族 |
+
+<!-- stats:end -->
 
 ### Truth gate
 
@@ -249,9 +272,7 @@ PokerBench 每個決策只顯示當前街可見的公共牌：Flop 3 張、Turn 
 - Web：GitHub Pages / PWA
 - Runtime：Node.js 24+ / npm 11
 - History：schema v6
-- Scenario validator：228 production scenarios
-- Generated safe variant inventory：528
-- PokerBench inventory：11,000 solver-labelled rows
+- 題庫數量：見「題庫數量」表（由 `npm run readme:stats` 產生，`npm run check` 會驗證是否同步）
 - Bundle budget：每個 JS chunk < 500 KiB
 
 ## Local development

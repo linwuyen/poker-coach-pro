@@ -26,11 +26,11 @@ next candidate
 
 ### Curated scenarios
 
-The current rendered catalog contains 216 scenarios. These include genuine decision families plus suit-isomorphic retrieval instances. A scenario is eligible only when every step exposes one internally consistent best action.
+The rendered catalog (current count: see the generated table in the README) includes genuine decision families plus suit-isomorphic retrieval instances. A scenario is eligible only when every step exposes one internally consistent best action.
 
 ### Safe generated variants
 
-The current inventory contains 528 variants generated from the 88 core scenarios. The transformation is a global suit permutation only. It therefore preserves Hold'em strategic equivalence while changing card appearance.
+Variants are generated from the core scenarios, six per scenario. The transformation is a global suit permutation only. It therefore preserves Hold'em strategic equivalence while changing card appearance.
 
 The generator must never call a mutation safe merely because it looks nearby. Stack depth, position, action line, sizing, range assumptions and board ranks cannot be mutated without separate truth.
 
@@ -48,7 +48,7 @@ PokerBench supplies an optimal decision label, not a complete EV/frequency surfa
 
 ## Holdout isolation
 
-The 216 and 528 numbers are source inventory sizes, not promises that every entry is trainable.
+Source inventory sizes are not promises that every entry is trainable.
 
 Before building the live pool:
 
