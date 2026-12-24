@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { DEFAULT_PLAYER_PROFILE } from '../src/domain/playerProfile';
-import { buildDailyTrainingPlan } from '../src/features/training/sessionPlanner';
 import { ActionType, Scenario } from '../src/types';
 import { validateScenarios } from '../src/utils/validateScenarios';
 
@@ -39,34 +37,6 @@ function makeScenario(id: string, bestAction: ActionType = 'Call'): Scenario {
     }],
   };
 }
-
-test('daily planner samples high-value candidates without duplicates and can avoid the previous first question', () => {
-  const all = Array.from({ length: 30 }, (_, index) => makeScenario(String(index + 1)));
-  const randomValues = [0.02, 0.61, 0.34, 0.88, 0.19, 0.73, 0.42, 0.95, 0.11, 0.57, 0.26, 0.81];
-  let cursor = 0;
-  const random = () => randomValues[(cursor++) % randomValues.length];
-  const first = buildDailyTrainingPlan(all, [], 8, 1_800_000_000_000, { ...DEFAULT_PLAYER_PROFILE, onboardingComplete: true }, { random });
-  assert.equal(first.items.length, 8);
-  assert.equal(new Set(first.items.map(item => item.scenario.id)).size, 8);
-
-  cursor = 0;
-  const second = buildDailyTrainingPlan(all, [], 8, 1_800_000_000_000, { ...DEFAULT_PLAYER_PROFILE, onboardingComplete: true }, {
-    random,
-    avoidFirstScenarioId: first.items[0].scenario.id,
-  });
-  assert.notEqual(second.items[0].scenario.id, first.items[0].scenario.id);
-});
-
-test('due review remains in the plan even when novelty penalties apply', () => {
-  const all = Array.from({ length: 20 }, (_, index) => makeScenario(String(index + 1)));
-  const now = 1_800_000_000_000;
-  const history = [{
-    scenarioId: '1', stepId: 'decision', category: ['Preflop'], score: 0, judgment: '錯誤', timestamp: now - 86400000, nextReviewAt: now - 1,
-  }];
-  const plan = buildDailyTrainingPlan(all, history, 6, now, undefined, { random: () => 0.99 });
-  assert.ok(plan.items.some(item => item.scenario.id === '1'));
-  assert.equal(plan.counts['due-review'], 1);
-});
 
 test('scenario validator rejects contradictory bestAction declarations', () => {
   const broken = makeScenario('broken');

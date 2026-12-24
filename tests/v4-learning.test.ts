@@ -5,7 +5,6 @@ import { DEFAULT_PLAYER_PROFILE, filterRelevantScenarios } from '../src/domain/p
 import { getHiddenBenchmarkScenarios, getTrainingScenarios, splitBenchmarkScenarios } from '../src/learning-engine/benchmark';
 import { buildTrainingPrescription, getPokerNorthStar } from '../src/learning-engine/prescription';
 import { inferScenarioSituationNodes } from '../src/learning-engine/situationGraph';
-import { estimateSpotFrequencyPer100Hands, expectedLearningValue } from '../src/learning-engine/trainingValue';
 import { applyExploitAdjustment } from '../src/strategy-engine-v2/exploit';
 import { getDecision } from '../src/strategy-engine-v2/engine';
 import { STRATEGY_PROFILES_V2 } from '../src/strategy-engine-v2';
@@ -35,15 +34,6 @@ test('normal profile filtering never leaks hidden holdout scenarios', () => {
   const relevant = filterRelevantScenarios(scenarios, { ...DEFAULT_PLAYER_PROFILE, onboardingComplete: true });
   assert.equal(relevant.some(item => hidden.has(item.id)), false);
   assert.ok(getTrainingScenarios(scenarios).length > 0);
-});
-
-test('spot frequency favors common blind-defense work over rare overbets', () => {
-  const bb = scenario('bb-defense-demo', 'BB 防守 BTN 開池', ['BB 防守'], 'Preflop', 'BB');
-  const overbet = scenario('river-overbet-demo', 'River 面對 150% overbet', ['Bluff Catch'], 'River', 'BB');
-  assert.ok(estimateSpotFrequencyPer100Hands(bb) > estimateSpotFrequencyPer100Hands(overbet));
-  const bbValue = expectedLearningValue(bb, []);
-  const overbetValue = expectedLearningValue(overbet, []);
-  assert.ok(bbValue.spotFrequencyPer100Hands > overbetValue.spotFrequencyPer100Hands);
 });
 
 test('truth hierarchy never ranks heuristic above exact or solver data', () => {

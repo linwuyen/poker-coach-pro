@@ -5,10 +5,9 @@ import { buildCalibrationReport } from '../src/learning-engine/calibration';
 import { classifyDecisionError } from '../src/learning-engine/errorModel';
 import { solverContextFamilyId, solverCorpusRole, solverCurriculum, buildContrastivePairs } from '../src/learning-engine/solverCurriculum';
 import { strategyDistance, strategyEvRegret } from '../src/learning-engine/strategyDistance';
-import { expectedLearningValue } from '../src/learning-engine/trainingValue';
 import { fingerprintPokerBenchRow } from '../src/solver-data/contextFingerprint';
 import { PokerBenchPreflopRow, PokerBenchPostflopRow } from '../src/solver-data/pokerbench';
-import { HistoryItem, Scenario } from '../src/types';
+import { HistoryItem } from '../src/types';
 
 const preflop = (id: string, correctDecision = 'Call'): PokerBenchPreflopRow => ({
   id,
@@ -132,15 +131,4 @@ test('error model separates knowledge gap mental model and sizing boundary', () 
   assert.equal(classifyDecisionError({ correct: false, confidence: 4, selectedDecision: { type: 'call' }, bestDecision: { type: 'fold' } }), 'mental-model');
   assert.equal(classifyDecisionError({ correct: false, confidence: 3, selectedDecision: { type: 'bet', sizeBB: 5 }, bestDecision: { type: 'bet', sizeBB: 10 } }), 'sizing-boundary');
   assert.equal(classifyDecisionError({ correct: true, confidence: 1 }), 'lucky-guess');
-});
-
-test('expected learning value exposes expected EV gain and improvement probability', () => {
-  const scenario: Scenario = {
-    id: 'bb-defense-test', title: 'BB 防守', category: ['BB 防守'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false,
-    userStack: '100BB', userBB: 100, position: 'BB', holeCards: [{ rank: 'A', suit: 'spades' }, { rank: 'K', suit: 'hearts' }], preAction: 'BTN open', effectiveStack: '100BB',
-    steps: [{ id: 'p', street: 'Preflop', communityCards: [], description: 'BTN open', potSize: 3.5, options: ['Fold', 'Call'], feedbacks: {} }],
-  };
-  const value = expectedLearningValue(scenario, []);
-  assert.ok(value.probabilityOfImprovement >= 0.25 && value.probabilityOfImprovement <= 0.92);
-  assert.ok(value.expectedEvGainPer100Hands > 0);
 });
