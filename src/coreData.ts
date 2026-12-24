@@ -12,7 +12,7 @@ const riverPriceCallEv = Math.round((0.4 * (riverPricePot + riverPriceLedger.cal
 
 export const scenarios: Scenario[] = [
   {
-    id: '1', title: 'AJo HJ 中頂對', category: ['Value Bet', '控池', 'SPR'], villainProfile: 'Loose Aggressive (LAG)', heroImage: 'Tight Aggressive (TAG)', difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'HJ', holeCards: [S('A'), D('J')], preAction: '前位棄牌', effectiveStack: '100BB',
+    id: '1', title: 'AJo HJ 中頂對', category: ['Value Bet', '控池', 'SPR'], villainProfile: 'Loose Aggressive (LAG)', heroImage: 'Tight Aggressive (TAG)', difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'HJ', holeCards: [S('A'), D('J')], preAction: '前位棄牌', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [H('J'), C_('8'), D('5'), S('9')], spr: 4.5, potOdds: '33%', description: '你在 HJ Open 3BB，BTN Call。Flop 你 C-bet 半池，BTN Call。Turn 掉 9，底池 12BB。你該怎麼做？', potSize: 12, options: ['Check', 'Bet half pot', 'Bet big'], feedbacks: {
         'Check': { judgment: '正確', score: 10, bestAction: 'Check', why: 'AJo 是頂對頂踢。轉牌連結變強，本題以保留對手較弱範圍與控制底池為教學重點，建議過牌；能否繼續下注仍取決於雙方範圍與尺寸。', conceptualError: '無', remember: '頂對頂踢仍要比較對手的繼續範圍，不能只按絕對牌力下注。', nextStepId: 'next_hand' },
@@ -22,7 +22,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '2', title: 'KQs 16BB 面對鬆玩家 open', category: ['短碼策略', '錦標賽'], difficulty: '進階', type: 'Tournament', blinds: '500/1000', ante: true, tourneyInfo: '中期，剩餘 50 人，錢圈 30', userStack: '16000', userBB: 16, position: 'SB', holeCards: [S('K'), S('Q')], preAction: 'CO (鬆玩家) Open 2.1BB，BTN 棄牌', effectiveStack: '16BB',
+    id: '2', title: 'KQs 16BB 面對鬆玩家 open', category: ['短碼策略', '錦標賽'], difficulty: '進階', type: 'Tournament', tableSize: '9max', blinds: '500/1000', ante: true, tourneyInfo: '中期，剩餘 50 人，錢圈 30', userStack: '16000', userBB: 16, position: 'SB', holeCards: [S('K'), S('Q')], preAction: 'CO (鬆玩家) Open 2.1BB，BTN 棄牌', effectiveStack: '16BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: 'CO Open 2.1BB，你在 SB 持 KQs，碼量 16BB。', potSize: 4.6, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: '對手鬆，你的 KQs block 了 AK/KQ，有極高的 fold equity 與不錯的 equity。', conceptualError: '無', remember: '15-20BB 面對中後位 open，KQs 是絕佳的 re-steal 牌。', nextStepId: 'next_hand' },
@@ -32,7 +32,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '3', title: 'A8o BB 面對 BTN steal', category: ['Preflop'], difficulty: '新手', type: 'Tournament', blinds: '100/200', ante: true, tourneyInfo: '前期', userStack: '6000', userBB: 30, position: 'BB', holeCards: [D('A'), C_('8')], preAction: 'BTN Open 2BB，SB 棄牌', effectiveStack: '30BB',
+    id: '3', title: 'A8o BB 面對 BTN steal', category: ['Preflop'], difficulty: '新手', type: 'Tournament', tableSize: '9max', blinds: '100/200', ante: true, tourneyInfo: '前期', userStack: '6000', userBB: 30, position: 'BB', holeCards: [D('A'), C_('8')], preAction: 'BTN Open 2BB，SB 棄牌', effectiveStack: '30BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: 'BTN steal 2BB，你在 BB。', potSize: 3.5, options: ['Fold', 'Call', '3-bet'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '有極佳的 pot odds 可以防守，且 A8o 對抗 steal 範圍有不錯的勝率。', conceptualError: '無', remember: '大盲位面對 steal，需要較寬的防守範圍。', nextStepId: 'next_hand' },
@@ -42,7 +42,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '4', title: 'QJs 3-bet pot 濕牌面', category: ['聽牌打法', '3-Bet/4-Bet'], difficulty: '中階', type: 'Cash Game', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BTN', holeCards: [H('Q'), H('J')], preAction: 'CO Open 3BB，你 3-bet 9BB，CO Call', effectiveStack: '100BB',
+    id: '4', title: 'QJs 3-bet pot 濕牌面', category: ['聽牌打法', '3-Bet/4-Bet'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BTN', holeCards: [H('Q'), H('J')], preAction: 'CO Open 3BB，你 3-bet 9BB，CO Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [H('T'), H('9'), S('2')], description: '3-bet 底池 19.5BB。Flop (T♥ 9♥ 2♠) 你中了兩頭順與同花聽牌 (Monster Draw)。CO Check。', potSize: 19.5, options: ['Check', 'Bet half pot', 'Bet big'], feedbacks: {
         'Bet big': { judgment: '正確', score: 10, bestAction: 'Bet big', why: '你有超強的 draw，下大注可以施壓對手的中等牌力，同時為自己的 all-in 做準備。', conceptualError: '無', remember: '強 draw 在 3-bet pot 裡要主動建立底池。', nextStepId: 'next_hand' },
@@ -52,7 +52,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '5', title: 'AQo 面對 UTG open + 短碼 all-in', category: ['ICM 壓力', '錦標賽', 'Preflop'], difficulty: '進階', type: 'Tournament', blinds: '1000/2000', ante: true, tourneyInfo: '接近錢圈', userStack: '80000', userBB: 40, position: 'BTN', holeCards: [S('A'), D('Q')], preAction: 'UTG Open 2BB，MP (12BB) All-in', effectiveStack: '40BB',
+    id: '5', title: 'AQo 面對 UTG open + 短碼 all-in', category: ['ICM 壓力', '錦標賽', 'Preflop'], difficulty: '進階', type: 'Tournament', tableSize: '9max', blinds: '1000/2000', ante: true, tourneyInfo: '接近錢圈', userStack: '80000', userBB: 40, position: 'BTN', holeCards: [S('A'), D('Q')], preAction: 'UTG Open 2BB，MP (12BB) All-in', effectiveStack: '40BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: 'UTG (50BB) Open，MP (12BB) All-in。你在 BTN。', potSize: 17, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: 'UTG 範圍很強，且 MP all-in。你如果 call 或 all-in，面臨 UTG 的反擊會非常難受。ICM 壓力下 AQo 不夠強。', conceptualError: '無', remember: '面對 UTG open 與 all-in，AQo 容易被壓制。', nextStepId: 'next_hand' },
@@ -62,7 +62,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '6', title: 'KK 多人 3-bet pot', category: ['控池', '多人底池', '3-Bet/4-Bet'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BB', holeCards: [S('K'), H('K')], preAction: 'UTG Open 3BB，BTN Call，你 3-bet 12BB，UTG 與 BTN 皆 Call', effectiveStack: '100BB',
+    id: '6', title: 'KK 多人 3-bet pot', category: ['控池', '多人底池', '3-Bet/4-Bet'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BB', holeCards: [S('K'), H('K')], preAction: 'UTG Open 3BB，BTN Call，你 3-bet 12BB，UTG 與 BTN 皆 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [D('A'), C_('T'), S('5')], description: '3-bet 底池 36BB。Flop (A♦ T♣ 5♠) 有一張 A。', potSize: 36, options: ['Check', 'Bet small', 'Bet big'], feedbacks: {
         'Check': { judgment: '正確', score: 10, bestAction: 'Check', why: 'A 高牌面，且是多人底池，有人拿 A 的機率非常高。KK 有攤牌價值但無法拿價值，應先過牌控池。', conceptualError: '無', remember: '多人 3-bet pot 掉 A，沒有 A 就要小心。', nextStepId: 'next_hand' },
@@ -72,7 +72,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '7', title: '88 中 set 濕牌面', category: ['強牌價值', 'Value Bet'], difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'MP', holeCards: [S('8'), C_('8')], preAction: '你 Open 3BB，CO Call，BB Call', effectiveStack: '100BB',
+    id: '7', title: '88 中 set 濕牌面', category: ['強牌價值', 'Value Bet'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'MP', holeCards: [S('8'), C_('8')], preAction: '你 Open 3BB，CO Call，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [D('T'), H('8'), D('7')], description: '底池 9.5BB。Flop (T♦ 8♥ 7♦)。BB Check。', potSize: 9.5, options: ['Check', 'Bet small', 'Bet big'], feedbacks: {
         'Bet big': { judgment: '正確', score: 10, bestAction: 'Bet big', why: '極度濕潤的牌面 (同花聽牌、順子聽牌)，你需要打大收價值並剝奪對手的勝率。', conceptualError: '無', remember: '濕牌面強牌要打大。', nextStepId: 'next_hand' },
@@ -82,7 +82,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '8', title: 'KQs 面對三街壓力', category: ['抓雞/Bluff Catch', '邊緣牌'], difficulty: '進階', type: 'Tournament', blinds: '1k/2k', ante: true, userStack: '100k', userBB: 50, position: 'BB', holeCards: [S('K'), S('Q')], preAction: 'BTN Open 2BB，你 Call', effectiveStack: '50BB',
+    id: '8', title: 'KQs 面對三街壓力', category: ['抓雞/Bluff Catch', '邊緣牌'], difficulty: '進階', type: 'Tournament', tableSize: '9max', blinds: '1k/2k', ante: true, userStack: '100k', userBB: 50, position: 'BB', holeCards: [S('K'), S('Q')], preAction: 'BTN Open 2BB，你 Call', effectiveStack: '50BB',
     steps: [
       { id: '1', street: 'River', communityCards: [D('K'), C_('7'), H('4'), S('2'), D('J')], description: 'Flop K-7-4 虹面，他打 1.5BB 你跟。Turn 2 他打 4BB 你跟。River J，底池 16BB。對手 All-in 42.5BB。', potSize: 16, options: ['Fold', 'Call'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '對手在沒什麼聽牌的面上連開三槍 all-in，極化範圍偏向強牌(AK/KJ/Set)。你的頂對無法抓雞。', conceptualError: '無', remember: '尊重微聽牌面上的連三槍重注。', nextStepId: 'next_hand' },
@@ -91,7 +91,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '9', title: 'A5s nut flush draw turn', category: ['同花聽牌', '聽牌打法'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [H('A'), H('5')], preAction: 'CO Open 3BB，你 Call', effectiveStack: '100BB',
+    id: '9', title: 'A5s nut flush draw turn', category: ['同花聽牌', '聽牌打法'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [H('A'), H('5')], preAction: 'CO Open 3BB，你 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [H('K'), C_('8'), D('2'), H('4')], description: 'Flop 你們過牌。Turn (K♥ 8♣ 2♦ 4♥) 你有堅果同花聽牌加卡順。底池 7.5BB。CO 下注 6BB。', potSize: 7.5, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '雖然賠率稍差，但你有隱含賠率 (Implied Odds) 與位置優勢，且是堅果聽牌。', conceptualError: '無', remember: '好聽牌面對重注可以跟注一次看 river。', nextStepId: 'next_hand' },
@@ -101,7 +101,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '10', title: 'KJo BB 呼叫短碼', category: ['短碼策略', '錦標賽'], difficulty: '中階', type: 'Tournament', blinds: '500/1000', ante: true, userStack: '30000', userBB: 30, position: 'BB', holeCards: [S('K'), D('J')], preAction: 'CO (9.5BB) All-in，BTN/SB 棄牌', effectiveStack: '9.5BB',
+    id: '10', title: 'KJo BB 呼叫短碼', category: ['短碼策略', '錦標賽'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '500/1000', ante: true, userStack: '30000', userBB: 30, position: 'BB', holeCards: [S('K'), D('J')], preAction: 'CO (9.5BB) All-in，BTN/SB 棄牌', effectiveStack: '9.5BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '底池 12BB (包含你的 1BB)。你還需要補 8.5BB。', potSize: 12, options: ['Fold', 'Call'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '底池賠率好 (需 8.5 贏 20.5)，且 CO 9.5BB shove 範圍寬，KJo 有足夠勝率。', conceptualError: '無', remember: '大盲位面對短碼 shove 需要用數學賠率計算防守範圍。', nextStepId: 'next_hand' },
@@ -110,7 +110,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '11', title: 'ATo Turn 壞牌', category: ['控池', '邊緣牌'], difficulty: '中階', type: 'Cash Game', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'HJ', holeCards: [S('A'), C_('T')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '11', title: 'ATo Turn 壞牌', category: ['控池', '邊緣牌'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'HJ', holeCards: [S('A'), C_('T')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [H('T'), D('7'), C_('4'), S('8')], description: 'Flop (T-7-4) 你 C-bet 4BB，BB Call。Turn (8) 完成順子聽牌。底池 14.5BB。BB 突然領打 (Donk bet) 10BB。', potSize: 14.5, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '對手在危險 Turn 牌領打，通常代表極強的牌 (順子或兩對)，頂對 ATo 已經落後。', conceptualError: '無', remember: '尊重對手在壞牌的領打。', nextStepId: 'next_hand' },
@@ -120,7 +120,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '12', title: 'JTs J-high flush', category: ['抓雞/Bluff Catch', '同花聽牌'], difficulty: '進階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'CO', holeCards: [S('J'), S('T')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '12', title: 'JTs J-high flush', category: ['抓雞/Bluff Catch', '同花聽牌'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'CO', holeCards: [S('J'), S('T')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [S('8'), S('5'), D('2'), C_('4'), S('7')], description: 'Flop, Turn 都過牌。River 掉 7♠，你成 J-high 同花。底池 6.5BB。BB 突然 All-in 97BB。', potSize: 6.5, options: ['Fold', 'Call'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '這是一個巨大的 overbet。你的 J 同花非堅果，對手極化為 A/K 同花或純詐唬。通常小級別玩家很少用這種 size 詐唬。', conceptualError: '無', remember: 'Overbet 時非堅果牌要極其小心。', nextStepId: 'next_hand' },
@@ -129,7 +129,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '13', title: 'AK miss flop', category: ['常規戰術'], difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'MP', holeCards: [H('A'), D('K')], preAction: '你 Open 3BB，BTN Call', effectiveStack: '100BB',
+    id: '13', title: 'AK miss flop', category: ['常規戰術'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'MP', holeCards: [H('A'), D('K')], preAction: '你 Open 3BB，BTN Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [S('9'), C_('5'), D('2'), H('J')], description: 'Flop (9-5-2) 你 C-bet 半池被 Call。Turn (J)。底池 14.5BB。', potSize: 14.5, options: ['Check', 'Bet half pot', 'Bet big'], feedbacks: {
         'Check': { judgment: '正確', score: 10, bestAction: 'Check', why: 'AK 沒中，Turn 對手範圍有 J, 9，你沒有勝率，應該放棄。', conceptualError: '無', remember: 'AK 沒中時，Turn 該放棄就放棄。', nextStepId: 'next_hand' },
@@ -139,7 +139,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '14', title: '55 13BB shove', category: ['短碼策略', '錦標賽'], difficulty: '中階', type: 'Tournament', blinds: '1000/2000', ante: true, userStack: '26000', userBB: 13, position: 'CO', holeCards: [S('5'), D('5')], preAction: '前面皆棄牌', effectiveStack: '13BB',
+    id: '14', title: '55 13BB shove', category: ['短碼策略', '錦標賽'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '1000/2000', ante: true, userStack: '26000', userBB: 13, position: 'CO', holeCards: [S('5'), D('5')], preAction: '前面皆棄牌', effectiveStack: '13BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '你在 CO 持 55，碼量 13BB。', potSize: 4, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: '短碼時，中小口袋對在 CO 是一個標準的 push 範圍。', conceptualError: '無', remember: '15BB 以下的口袋對在晚位可以直接 all-in 收池。', nextStepId: 'next_hand' },
@@ -149,7 +149,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '15', title: 'KTs 面對 3-bet', category: ['Preflop', '3-Bet/4-Bet'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'HJ', holeCards: [S('K'), S('T')], preAction: '你 Open 3BB，BTN 3-bet 到 9BB', effectiveStack: '100BB',
+    id: '15', title: 'KTs 面對 3-bet', category: ['Preflop', '3-Bet/4-Bet'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'HJ', holeCards: [S('K'), S('T')], preAction: '你 Open 3BB，BTN 3-bet 到 9BB', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '你被 BTN 3-bet 到 9BB，該怎麼做？', potSize: 13.5, options: ['Fold', 'Call', '4-bet (Raise)'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: 'KTs 在沒位置面對 3-bet 容易被壓制 (KQs, AK)，直接蓋掉是標準打法。', conceptualError: '無', remember: '邊緣同花牌沒位置時果斷蓋給 3-bet。', nextStepId: 'next_hand' },
@@ -159,7 +159,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '16', title: 'JJ 面對激進 3-bet', category: ['3-Bet/4-Bet', 'Preflop'], difficulty: '進階', type: 'Cash Game', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'CO', holeCards: [S('J'), D('J')], preAction: '你 Open 3BB，BTN (非常激進) 3-bet 到 10BB', effectiveStack: '100BB',
+    id: '16', title: 'JJ 面對激進 3-bet', category: ['3-Bet/4-Bet', 'Preflop'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'CO', holeCards: [S('J'), D('J')], preAction: '你 Open 3BB，BTN (非常激進) 3-bet 到 10BB', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '你持 JJ 被激進 BTN 3-bet。', potSize: 14.5, options: ['Fold', 'Call', '4-bet (Raise)'], feedbacks: {
         '4-bet (Raise)': { judgment: '正確', score: 10, bestAction: '4-bet (Raise)', why: '面對激進對手，JJ 是強牌，4-bet 可以拿價值並掌握主動權。', conceptualError: '無', remember: '面對寬範圍的 3-bet，JJ 應該 4-bet。', nextStepId: 'next_hand' },
@@ -169,7 +169,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '17', title: 'A7s 中兩對濕牌面', category: ['強牌價值', 'Value Bet'], difficulty: '中階', type: 'Tournament', blinds: '200/400', ante: true, userStack: '16000', userBB: 40, position: 'BB', holeCards: [S('A'), S('7')], preAction: 'BTN Open 2BB，你 Call', effectiveStack: '40BB',
+    id: '17', title: 'A7s 中兩對濕牌面', category: ['強牌價值', 'Value Bet'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '200/400', ante: true, userStack: '16000', userBB: 40, position: 'BB', holeCards: [S('A'), S('7')], preAction: 'BTN Open 2BB，你 Call', effectiveStack: '40BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [D('A'), C_('7'), D('6')], description: 'Flop (A♦ 7♣ 6♦)，你中了頂底兩對。底池 5.5BB。你過牌，BTN 下注 3BB。', potSize: 8.5, options: ['Call', 'Raise', 'All-in'], feedbacks: {
         'Raise': { judgment: '正確', score: 10, bestAction: 'Raise', why: '牌面很濕，有很多聽牌 (同花、順子)，你需要 Raise 保護手牌並拿價值。', conceptualError: '無', remember: '脆弱的兩對在濕牌面要快打 (Fast play)。', nextStepId: 'next_hand' },
@@ -179,7 +179,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '18', title: 'AK 面對 MP', category: ['Preflop', '3-Bet/4-Bet'], difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'BTN', holeCards: [H('A'), C_('K')], preAction: 'MP Open 3BB，CO 棄牌', effectiveStack: '100BB',
+    id: '18', title: 'AK 面對 MP', category: ['Preflop', '3-Bet/4-Bet'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'BTN', holeCards: [H('A'), C_('K')], preAction: 'MP Open 3BB，CO 棄牌', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '你在 BTN 持 AKo 面對 MP open 3BB。', potSize: 4.5, options: ['Fold', 'Call', '3-bet'], feedbacks: {
         '3-bet': { judgment: '正確', score: 10, bestAction: '3-bet', why: 'AK 是超強牌，有位置優勢一定要 3-bet 拿價值與建立底池。', conceptualError: '無', remember: 'AK 幾乎總是 3-bet。', nextStepId: 'next_hand' },
@@ -189,7 +189,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '19', title: 'QQ A-high', category: ['控池', '邊緣牌'], difficulty: '中階', type: 'Tournament', blinds: '1k/2k', ante: true, userStack: '100k', userBB: 50, position: 'MP', holeCards: [S('Q'), H('Q')], preAction: '你 Open 2.1BB，BB Call', effectiveStack: '50BB',
+    id: '19', title: 'QQ A-high', category: ['控池', '邊緣牌'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '1k/2k', ante: true, userStack: '100k', userBB: 50, position: 'MP', holeCards: [S('Q'), H('Q')], preAction: '你 Open 2.1BB，BB Call', effectiveStack: '50BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [C_('A'), D('8'), S('2')], description: '底池 6.2BB。Flop (A♣ 8♦ 2♠)。BB Check。', potSize: 6.2, options: ['Check', 'Bet small', 'Bet big'], feedbacks: {
         'Check': { judgment: '正確', score: 10, bestAction: 'Check', why: '牌面有 A，你的 QQ 降級為第二大對子。此牌面很乾，不需要保護，過牌控池並保留對手的詐唬。', conceptualError: '無', remember: 'Underpair 面對 A high board 優先考慮過牌。', nextStepId: 'next_hand' },
@@ -199,7 +199,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '20', title: '66 set 河牌危險', category: ['抓雞/Bluff Catch', '邊緣牌'], difficulty: '進階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'CO', holeCards: [S('6'), C_('6')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '20', title: '66 set 河牌危險', category: ['抓雞/Bluff Catch', '邊緣牌'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'CO', holeCards: [S('6'), C_('6')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [D('K'), H('6'), S('5'), D('7'), D('8')], description: '前兩街你都下注，BB 都 Call。River 掉 8♦，牌面完成四面順子且同花也到了。底池 30BB。BB 突然領打 (Donk bet) 25BB。', potSize: 30, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '這是一個極度惡劣的 River。順子、同花都可能成，且對手在沒主動權時領打大注。你的 66 Set 在這裡只能抓雞，但這面太危險。', conceptualError: '無', remember: '牌面全毀時，Set 也必須學會蓋牌。', nextStepId: 'next_hand' },
@@ -211,7 +211,7 @@ export const scenarios: Scenario[] = [
 ,
 
   {
-    id: '21', title: 'AQo 3-bet 遇 4-bet', category: ['3-Bet/4-Bet', 'Preflop'], difficulty: '進階', type: 'Cash Game', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'CO', holeCards: [S('A'), D('Q')], preAction: 'HJ Open 3BB，你 3-bet 9BB，HJ 4-bet 25BB', effectiveStack: '100BB',
+    id: '21', title: 'AQo 3-bet 遇 4-bet', category: ['3-Bet/4-Bet', 'Preflop'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'CO', holeCards: [S('A'), D('Q')], preAction: 'HJ Open 3BB，你 3-bet 9BB，HJ 4-bet 25BB', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '面對 4-bet，底池 35.5BB。', potSize: 35.5, options: ["Fold","Call","All-in"], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: 'AQo 面對 4-bet 處於絕對劣勢，通常對手範圍是 QQ+, AK。', conceptualError: '無', remember: '不要高估 AQo，面對 4-bet 要果斷放棄。', nextStepId: 'next_hand' },
@@ -222,7 +222,7 @@ export const scenarios: Scenario[] = [
   },
 
   {
-    id: '22', title: '同花聽牌 Flop 被 Raise', category: ['同花聽牌', '聽牌打法'], difficulty: '中階', type: 'Tournament', blinds: '500/1000', ante: true, userStack: '40000', userBB: 40, position: 'BTN', holeCards: [H('8'), H('7')], preAction: '你 Open 2BB，BB Call', effectiveStack: '40BB',
+    id: '22', title: '同花聽牌 Flop 被 Raise', category: ['同花聽牌', '聽牌打法'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '500/1000', ante: true, userStack: '40000', userBB: 40, position: 'BTN', holeCards: [H('8'), H('7')], preAction: '你 Open 2BB，BB Call', effectiveStack: '40BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [H('K'), H('2'), S('5')], description: 'Flop 你中了同花聽牌。底池 5.5BB。你 C-bet 2BB，BB Raise 到 7BB。', potSize: 14.5, options: ["Fold","Call","All-in"], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '有位置優勢，且是強聽牌，跟注看轉牌是標準打法。', conceptualError: '無', remember: '面對 Raise，有位置的同花聽牌可以跟注。', nextStepId: 'next_hand' },
@@ -233,7 +233,7 @@ export const scenarios: Scenario[] = [
   },
 
   {
-    id: '23', title: '短碼 10BB BB 位防守', category: ['短碼策略', '錦標賽'], difficulty: '新手', type: 'Tournament', blinds: '1000/2000', ante: true, userStack: '20000', userBB: 10, position: 'BB', holeCards: [S('T'), S('9')], preAction: 'BTN Open 2BB，SB 棄牌', effectiveStack: '10BB',
+    id: '23', title: '短碼 10BB BB 位防守', category: ['短碼策略', '錦標賽'], difficulty: '新手', type: 'Tournament', tableSize: '9max', blinds: '1000/2000', ante: true, userStack: '20000', userBB: 10, position: 'BB', holeCards: [S('T'), S('9')], preAction: 'BTN Open 2BB，SB 棄牌', effectiveStack: '10BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: 'BTN steal，你剩 10BB。', potSize: 4.5, options: ["Fold","Call","All-in"], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: 'T9s 有很好的 blocker 和 equity，10BB 直接 shove 施壓 BTN steal 範圍。', conceptualError: '無', remember: '短碼在 BB 拿到中等同花連牌是很好的 shove 牌。', nextStepId: 'next_hand' },
@@ -244,7 +244,7 @@ export const scenarios: Scenario[] = [
   },
 
   {
-    id: '24', title: '中底對 Turn 面對大注', category: ['控池', '邊緣牌'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [C_('9'), C_('8')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '24', title: '中底對 Turn 面對大注', category: ['控池', '邊緣牌'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [C_('9'), C_('8')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [D('K'), S('9'), H('4'), S('2')], description: 'Flop K-9-4 虹面，BB check-call 2BB。Turn 掉 2，底池 10.5BB。BB 突然領打 (Donk) 8BB。', potSize: 18.5, options: ["Fold","Call","Raise"], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: 'BB 的 Donk bet 通常代表強牌，9 的中對不足以抓雞。', conceptualError: '無', remember: '低級別 Donk bet 多半是真牌。', nextStepId: 'next_hand' },
@@ -255,7 +255,7 @@ export const scenarios: Scenario[] = [
   },
 
   {
-    id: '25', title: 'AQo 面對泡泡期 3-bet', category: ['ICM 壓力', '錦標賽'], difficulty: '進階', type: 'Tournament', blinds: '5k/10k', ante: true, userStack: '300k', userBB: 30, position: 'MP', holeCards: [S('A'), C_('Q')], preAction: '泡沫期 (Bubble)，你 Open 2BB，BTN (大籌碼 100BB) 3-bet 6BB', effectiveStack: '30BB',
+    id: '25', title: 'AQo 面對泡泡期 3-bet', category: ['ICM 壓力', '錦標賽'], difficulty: '進階', type: 'Tournament', tableSize: '9max', blinds: '5k/10k', ante: true, userStack: '300k', userBB: 30, position: 'MP', holeCards: [S('A'), C_('Q')], preAction: '泡沫期 (Bubble)，你 Open 2BB，BTN (大籌碼 100BB) 3-bet 6BB', effectiveStack: '30BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '面對大籌碼的 3-bet，你有 30BB。', potSize: 10.5, options: ["Fold","Call","All-in"], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '若對手的 3-bet 偏價值且你的出局風險溢價高，棄牌是保守的教學建議。本題缺少完整獎金、全場籌碼與對手範圍，無法證明這是唯一 ICM 最佳解。', conceptualError: '無', remember: '泡泡期先比較獎金結構、短碼與對手範圍，不能只因被大碼加注就棄牌。', nextStepId: 'next_hand' },
@@ -266,7 +266,7 @@ export const scenarios: Scenario[] = [
   },
 
   {
-    id: '26', title: '多人底池 Flush 聽牌', category: ['多人底池', '同花聽牌', '聽牌打法'], difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'CO', holeCards: [D('K'), D('J')], preAction: 'UTG Open 3BB, MP Call, 你 Call, BB Call', effectiveStack: '100BB',
+    id: '26', title: '多人底池 Flush 聽牌', category: ['多人底池', '同花聽牌', '聽牌打法'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'CO', holeCards: [D('K'), D('J')], preAction: 'UTG Open 3BB, MP Call, 你 Call, BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [D('T'), S('7'), D('2')], description: 'Flop (T♦ 7♠ 2♦) 你有 K high 同花聽牌。底池 12.5BB。前面都 check，輪到你。', potSize: 12.5, options: ["Check","Bet half pot","Bet big"], feedbacks: {
         'Bet half pot': { judgment: '正確', score: 10, bestAction: 'Bet half pot', why: '有多人底池，你有強聽牌，可以下注半池拿半詐唬價值，並可能直接拿下底池。', conceptualError: '無', remember: '好聽牌要主動造池。', nextStepId: 'next_hand' },
@@ -277,7 +277,7 @@ export const scenarios: Scenario[] = [
   },
 
   {
-    id: '27', title: '超強牌 Slow play 陷阱', category: ['慢打/Slow Play', '強牌價值'], difficulty: '中階', type: 'Tournament', blinds: '100/200', ante: true, userStack: '10000', userBB: 50, position: 'UTG', holeCards: [S('A'), H('A')], preAction: '你 Open 2BB，BTN Call', effectiveStack: '50BB',
+    id: '27', title: '超強牌 Slow play 陷阱', category: ['慢打/Slow Play', '強牌價值'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '100/200', ante: true, userStack: '10000', userBB: 50, position: 'UTG', holeCards: [S('A'), H('A')], preAction: '你 Open 2BB，BTN Call', effectiveStack: '50BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [D('A'), C_('8'), H('2')], description: 'Flop 你中了頂 Set。底池 5.5BB。', potSize: 5.5, options: ["Check","Bet small","Bet big"], feedbacks: {
         'Check': { judgment: '正確', score: 10, bestAction: 'Check', why: '超級乾燥牌面，你阻擋了對手拿頂對的可能，過牌讓對手詐唬。', conceptualError: '無', remember: '乾燥且阻擋對手範圍時可以慢打。', nextStepId: 'next_hand' },
@@ -288,7 +288,7 @@ export const scenarios: Scenario[] = [
   },
 
   {
-    id: '28', title: '河牌抓雞 Blocker 效應', category: ['抓雞/Bluff Catch', 'Blocker'], difficulty: '進階', type: 'Cash Game', blinds: '5/10', ante: false, userStack: '1000', userBB: 100, position: 'BB', holeCards: [S('A'), H('K')], preAction: 'BTN Open 2.5BB，你 3-bet 10BB，BTN Call', effectiveStack: '100BB',
+    id: '28', title: '河牌抓雞 Blocker 效應', category: ['抓雞/Bluff Catch', 'Blocker'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '5/10', ante: false, userStack: '1000', userBB: 100, position: 'BB', holeCards: [S('A'), H('K')], preAction: 'BTN Open 2.5BB，你 3-bet 10BB，BTN Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [S('Q'), H('J'), D('5'), C_('2'), S('2')], description: '前兩街過牌。River 底池 20BB。你過牌，BTN 下注 15BB。', potSize: 35, options: ["Fold","Call","Raise"], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '你雖然只有 A high，但阻擋了 AK/AQ 等強牌，對手極化範圍中很多沒中的聽牌，是很好的抓雞牌。', conceptualError: '無', remember: '利用 Blocker 決定是否抓雞。', nextStepId: 'next_hand' },
@@ -298,7 +298,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '29', title: 'AQ 頂對河牌薄價值', category: ['Value Bet'], villainProfile: 'Loose Passive (跟注站傾向)', difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [S('A'), D('Q')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '29', title: 'AQ 頂對河牌薄價值', category: ['Value Bet'], villainProfile: 'Loose Passive (跟注站傾向)', difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [S('A'), D('Q')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [H('Q'), C_('7'), D('3'), S('2'), D('9')], description: 'Flop 你 C-bet 2BB 被跟，Turn 雙方過牌。River 掉 9♦，BB 過牌。底池 10.5BB。對手是鬆被動的休閒玩家。', potSize: 10.5, options: ['Check', 'Bet half pot', 'Bet big'], feedbacks: {
         'Bet half pot': { judgment: '正確', score: 10, bestAction: 'Bet half pot', why: '對手是跟注站，會用 Qx 弱 kicker、口袋對甚至 7x 付錢。頂對好 kicker 在這裡幾乎總是最好的牌，必須做薄價值下注。', conceptualError: '無', remember: '面對鬆被動玩家，河牌薄價值下注是長期贏利的核心來源。', nextStepId: 'next_hand' },
@@ -308,7 +308,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '30', title: '66 中 set 乾面造池', category: ['Value Bet', '強牌價值'], difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'CO', holeCards: [S('6'), C_('6')], preAction: '你 Open 3BB，BTN Call', effectiveStack: '100BB',
+    id: '30', title: '66 中 set 乾面造池', category: ['Value Bet', '強牌價值'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'CO', holeCards: [S('6'), C_('6')], preAction: '你 Open 3BB，BTN Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [D('K'), H('6'), S('2'), C_('T')], description: 'Flop (K-6-2) 你 C-bet 3BB 被跟。Turn 掉 T。底池 13.5BB。', potSize: 13.5, options: ['Check', 'Bet half pot', 'Bet big'], feedbacks: {
         'Bet big': { judgment: '正確', score: 10, bestAction: 'Bet big', why: '你有 set，牌面乾燥，對手大概率有 Kx 或 Tx 願意付錢。現在不把底池做大，河牌就打不進整個 stack。', conceptualError: '無', remember: '強牌要從 Turn 開始規劃三條街價值，逐街加大尺寸。', nextStepId: 'next_hand' },
@@ -318,7 +318,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '31', title: '堅果同花河牌超額下注', category: ['Value Bet', '強牌價值'], difficulty: '進階', type: 'Tournament', blinds: '300/600', ante: true, tourneyInfo: '中期', userStack: '24000', userBB: 40, position: 'BTN', holeCards: [H('A'), H('J')], preAction: 'CO Open 2.2BB，你 Call', effectiveStack: '40BB',
+    id: '31', title: '堅果同花河牌超額下注', category: ['Value Bet', '強牌價值'], difficulty: '進階', type: 'Tournament', tableSize: '9max', blinds: '300/600', ante: true, tourneyInfo: '中期', userStack: '24000', userBB: 40, position: 'BTN', holeCards: [H('A'), H('J')], preAction: 'CO Open 2.2BB，你 Call', effectiveStack: '40BB',
     steps: [
       { id: '1', street: 'River', communityCards: [H('K'), H('8'), S('4'), D('Q'), H('2')], description: 'Flop 你跟注 CO 的 3BB C-bet。Turn 雙方過牌。River 2♥ 完成你的堅果同花，CO 過牌。底池 13BB，你剩約 35BB。', potSize: 13, options: ['Check', 'Bet half pot', 'All-in'], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: '堅果在手，範圍極化時超額下注能從對手的 Kx 同花、兩對、set 身上榨出最大價值——他們很難對堅果面過牌棄掉一切。', conceptualError: '無', remember: '河牌拿到堅果，思考的不是「會不會被跟」而是「怎麼拿最多」。', nextStepId: 'next_hand' },
@@ -328,7 +328,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '32', title: 'AJ 轉牌成兩對加大價值', category: ['Value Bet'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'HJ', holeCards: [D('A'), C_('J')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '32', title: 'AJ 轉牌成兩對加大價值', category: ['Value Bet'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'HJ', holeCards: [D('A'), C_('J')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [S('J'), D('7'), C_('2'), C_('A')], description: 'Flop 你 C-bet 2BB 被跟。Turn 掉 A，你成頂兩對。BB 過牌，底池 10.5BB。', potSize: 10.5, options: ['Check', 'Bet half pot', 'Bet big'], feedbacks: {
         'Bet big': { judgment: '正確', score: 10, bestAction: 'Bet big', why: 'Turn 的 A 讓 BB 範圍裡所有 Ax 升級成頂對並願意付錢，而它們全部被你的兩對壓制。這正是加大尺寸的完美時機。', conceptualError: '無', remember: '當對手範圍撞上一張讓他「變強但仍落後」的牌，就是打大的時候。', nextStepId: 'next_hand' },
@@ -338,7 +338,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '33', title: '頂對對跟注站三街價值', category: ['Value Bet'], villainProfile: 'Calling Station (跟注站)', difficulty: '新手', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'MP', holeCards: [S('K'), S('Q')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '33', title: '頂對對跟注站三街價值', category: ['Value Bet'], villainProfile: 'Calling Station (跟注站)', difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'MP', holeCards: [S('K'), S('Q')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [H('K'), C_('9'), D('5'), S('3'), D('7')], description: 'Flop、Turn 你各下半池都被跟注。River 掉 7♦，對手過牌。底池 24.5BB，你持頂對好 kicker。', potSize: 24.5, options: ['Check', 'Bet half pot', 'Bet big'], feedbacks: {
         'Bet half pot': { judgment: '正確', score: 10, bestAction: 'Bet half pot', why: '跟注站的定義：不棄牌、也極少詐唬。對付他們就是用成手價值下注到底，KQ 頂對在這個 runout 幾乎總是最好的牌。', conceptualError: '無', remember: '對跟注站：多價值、零詐唬、下到河牌為止。', nextStepId: 'next_hand' },
@@ -348,7 +348,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '34', title: '轉牌三條面對第二槍', category: ['Value Bet', '強牌價值'], difficulty: '中階', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'BB', holeCards: [S('A'), H('8')], preAction: 'BTN Open 2.5BB，你 Call', effectiveStack: '100BB',
+    id: '34', title: '轉牌三條面對第二槍', category: ['Value Bet', '強牌價值'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'BB', holeCards: [S('A'), H('8')], preAction: 'BTN Open 2.5BB，你 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [C_('8'), D('8'), S('K'), H('4')], description: 'Flop (8♣ 8♦ K♠) 你過牌跟注 2BB。Turn 4♥ 你過牌，BTN 再下注 5BB。底池 14.5BB。', potSize: 14.5, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Raise': { judgment: '正確', score: 10, bestAction: 'Raise', why: '你的三條頂 kicker 遠遠領先 BTN 的持續下注範圍，轉牌加注開始造池，讓 Kx 與口袋對付兩條街大注。', conceptualError: '無', remember: '強牌埋伏一街可以，埋伏兩街常會錯過整個 stack。', nextStepId: 'next_hand' },
@@ -358,7 +358,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '35', title: 'AA 轉牌持續價值', category: ['Value Bet'], difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'MP', holeCards: [S('A'), D('A')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '35', title: 'AA 轉牌持續價值', category: ['Value Bet'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'MP', holeCards: [S('A'), D('A')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [H('9'), C_('6'), S('3'), D('Q')], description: 'Flop (9-6-3) 你 C-bet 3BB 被跟。Turn 掉 Q。BB 過牌，底池 12.5BB。', potSize: 12.5, options: ['Check', 'Bet half pot', 'Bet big'], feedbacks: {
         'Bet big': { judgment: '正確', score: 10, bestAction: 'Bet big', why: 'Q 給對手範圍補進大量能跟注的頂對，你的 AA 仍壓制一切。繼續打大拿價值，同時不給順子聽牌免費看牌。', conceptualError: '無', remember: '高對不是用來攤牌的，是用來下三條街價值的。', nextStepId: 'next_hand' },
@@ -368,7 +368,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '36', title: 'KQ 頂對低 SPR 全下', category: ['Value Bet', 'SPR'], difficulty: '中階', type: 'Tournament', blinds: '400/800', ante: true, tourneyInfo: '中後期', userStack: '24000', userBB: 30, position: 'CO', holeCards: [S('K'), H('Q')], preAction: '你 Open 2.2BB，BB (短碼 18BB) Call', effectiveStack: '18BB',
+    id: '36', title: 'KQ 頂對低 SPR 全下', category: ['Value Bet', 'SPR'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '400/800', ante: true, tourneyInfo: '中後期', userStack: '24000', userBB: 30, position: 'CO', holeCards: [S('K'), H('Q')], preAction: '你 Open 2.2BB，BB (短碼 18BB) Call', effectiveStack: '18BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [D('Q'), S('8'), C_('4'), D('2')], spr: 1.1, description: 'Flop 你 C-bet 3BB 被跟。Turn 2♦，底池 12BB，對手只剩約 12.8BB (SPR ≈ 1)。BB 過牌。', potSize: 12, options: ['Check', 'Bet half pot', 'All-in'], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: 'SPR 只剩 1，你的頂對好 kicker 對短碼的防守範圍遠遠領先，直接全下讓較差的 Qx、8x、口袋對全額付清。', conceptualError: '無', remember: 'SPR 低於 2 時，頂對就是全下級別的牌，不要玩花樣。', nextStepId: 'next_hand' },
@@ -378,7 +378,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '37', title: 'AK 3-bet 池低 SPR 頂對', category: ['SPR', '3-Bet/4-Bet'], difficulty: '中階', type: 'Tournament', blinds: '500/1000', ante: true, tourneyInfo: '中期', userStack: '35000', userBB: 35, position: 'SB', holeCards: [C_('A'), C_('K')], preAction: 'BTN Open 2.3BB，你 SB 3-bet 9BB，BTN Call', effectiveStack: '35BB',
+    id: '37', title: 'AK 3-bet 池低 SPR 頂對', category: ['SPR', '3-Bet/4-Bet'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '500/1000', ante: true, tourneyInfo: '中期', userStack: '35000', userBB: 35, position: 'SB', holeCards: [C_('A'), C_('K')], preAction: 'BTN Open 2.3BB，你 SB 3-bet 9BB，BTN Call', effectiveStack: '35BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [D('K'), S('7'), H('2')], spr: 1.3, description: '3-bet 底池約 20BB，你剩 26BB (SPR ≈ 1.3)。Flop (K♦ 7♠ 2♥) 你中頂對頂踢。', potSize: 20, options: ['Check', 'Bet half pot', 'All-in'], feedbacks: {
         'Bet half pot': { judgment: '正確', score: 10, bestAction: 'Bet half pot', why: '下半池讓對手的整個防守範圍付錢，轉牌任何一張牌都能自然全下。低 SPR 下 TPTK 就是套池計畫的頂端牌力。', conceptualError: '無', remember: '3-bet 前先算好翻後 SPR，中頂對就照計畫把錢打完。', nextStepId: 'next_hand' },
@@ -388,7 +388,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '38', title: '深籌碼高 SPR 頂對減速', category: ['SPR', '控池'], difficulty: '進階', type: 'Cash Game', blinds: '5/10', ante: false, userStack: '1000', userBB: 100, position: 'BTN', holeCards: [D('K'), D('J')], preAction: '你 Open 2.5BB，BB Call', effectiveStack: '100BB',
+    id: '38', title: '深籌碼高 SPR 頂對減速', category: ['SPR', '控池'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '5/10', ante: false, userStack: '1000', userBB: 100, position: 'BTN', holeCards: [D('K'), D('J')], preAction: '你 Open 2.5BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [S('K'), H('9'), C_('3'), D('2')], spr: 3.4, description: 'Flop 你 C-bet 3.5BB，BB check-raise 到 12BB，你跟注。Turn 2♦，BB 再度重砲 22BB，底池 29.5BB。', potSize: 29.5, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '100BB 深度下，check-raise 加轉牌重砲的組合代表對手準備打光全部籌碼。深籌碼(高 SPR)時頂對只是抓雞牌，而這條 line 詐唬占比太低。', conceptualError: '無', remember: 'SPR 越深，打光全部籌碼所需的牌力越強——頂對在深籌碼下扛不了三條街重注。', nextStepId: 'next_hand' },
@@ -398,7 +398,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '39', title: '小對子深籌碼 set mining', category: ['SPR', 'Preflop'], difficulty: '新手', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [S('2'), D('2')], preAction: 'CO Open 3BB，雙方皆 100BB 深', effectiveStack: '100BB',
+    id: '39', title: '小對子深籌碼 set mining', category: ['SPR', 'Preflop'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [S('2'), D('2')], preAction: 'CO Open 3BB，雙方皆 100BB 深', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: 'CO Open 3BB，你在 BTN 持 22。', potSize: 4.5, options: ['Fold', 'Call', '3-bet'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '中 set 機率約 12%，但 100BB 的深度提供超過 20:1 的隱含賠率——高 SPR 正是小對子靠 set 掙大錢的環境。', conceptualError: '無', remember: 'set mining 的本質是 SPR：深籌碼跟、淺籌碼丟。', nextStepId: 'next_hand' },
@@ -408,7 +408,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '40', title: '小對子面對 3-bet 碼太淺', category: ['SPR', 'Preflop', '3-Bet/4-Bet'], difficulty: '中階', type: 'Tournament', blinds: '600/1200', ante: true, tourneyInfo: '中期', userStack: '42000', userBB: 35, position: 'CO', holeCards: [H('5'), C_('5')], preAction: '你 Open 2.2BB，BTN 3-bet 7BB', effectiveStack: '35BB',
+    id: '40', title: '小對子面對 3-bet 碼太淺', category: ['SPR', 'Preflop', '3-Bet/4-Bet'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '600/1200', ante: true, tourneyInfo: '中期', userStack: '42000', userBB: 35, position: 'CO', holeCards: [H('5'), C_('5')], preAction: '你 Open 2.2BB，BTN 3-bet 7BB', effectiveStack: '35BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '你被 BTN 3-bet 到 7BB，有效籌碼 35BB。', potSize: 11.5, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '再投 4.8BB 去搏 12% 的 set，需要約 15:1 的隱含賠率，35BB 的殘碼根本付不起；55 翻後沒中 set 幾乎無法繼續。', conceptualError: '無', remember: '同一手 22-66，100BB 是跟注、35BB 是棄牌——SPR 決定一切。', nextStepId: 'next_hand' },
@@ -418,7 +418,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '41', title: 'AQs 25BB 用 3-bet 製造低 SPR', category: ['SPR', 'Preflop', '3-Bet/4-Bet'], difficulty: '進階', type: 'Tournament', blinds: '1000/2000', ante: true, tourneyInfo: '中後期', userStack: '50000', userBB: 25, position: 'BTN', holeCards: [S('A'), S('Q')], preAction: 'CO Open 2.2BB', effectiveStack: '25BB',
+    id: '41', title: 'AQs 25BB 用 3-bet 製造低 SPR', category: ['SPR', 'Preflop', '3-Bet/4-Bet'], difficulty: '進階', type: 'Tournament', tableSize: '9max', blinds: '1000/2000', ante: true, tourneyInfo: '中後期', userStack: '50000', userBB: 25, position: 'BTN', holeCards: [S('A'), S('Q')], preAction: 'CO Open 2.2BB', effectiveStack: '25BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: 'CO Open 2.2BB，你在 BTN 持 AQs，25BB。', potSize: 4.5, options: ['Fold', 'Call', '3-bet'], feedbacks: {
         '3-bet': { judgment: '正確', score: 10, bestAction: '3-bet', why: '25BB 深度 3-bet 到約 6BB，把翻後 SPR 壓到 2 以下：中到任何頂對都能無壓力套池，沒中也保留 fold equity。平跟反而製造一個不上不下的尷尬 SPR。', conceptualError: '無', remember: '中等籌碼的強牌用 3-bet 主動設計翻後 SPR，讓決策自動化。', nextStepId: 'next_hand' },
@@ -428,7 +428,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '42', title: '兩頭順加同花聽低 SPR 全下', category: ['SPR', '聽牌打法'], difficulty: '中階', type: 'Tournament', blinds: '800/1600', ante: true, tourneyInfo: '中後期', userStack: '32000', userBB: 20, position: 'BB', holeCards: [S('9'), S('8')], preAction: 'BTN Open 2.2BB，你 Call', effectiveStack: '20BB',
+    id: '42', title: '兩頭順加同花聽低 SPR 全下', category: ['SPR', '聽牌打法'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '800/1600', ante: true, tourneyInfo: '中後期', userStack: '32000', userBB: 20, position: 'BB', holeCards: [S('9'), S('8')], preAction: 'BTN Open 2.2BB，你 Call', effectiveStack: '20BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [S('7'), S('6'), D('K')], spr: 3, description: '底池 6BB。Flop (7♠ 6♠ K♦) 你有兩頭順加同花聽牌。你過牌，BTN C-bet 2.5BB。你剩約 17.8BB。', potSize: 8.5, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: '約 15 張 outs，對抗頂對也接近五五開；check-raise 全下疊加對手的棄牌率，是短碼組合聽牌最強的打法。', conceptualError: '無', remember: 'SPR 3 左右的巨型聽牌，用全下把兩種贏法(棄牌+中牌)都拿到手。', nextStepId: 'next_hand' },
@@ -438,7 +438,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '43', title: '低 SPR 頂對的範圍與獎金條件', category: ['SPR'], difficulty: '新手', type: 'Tournament', blinds: '1000/2000', ante: true, tourneyInfo: '後期', userStack: '24000', userBB: 12, position: 'BB', holeCards: [H('K'), H('7')], preAction: 'BTN Min-open 2BB，SB 棄牌，你 Call', effectiveStack: '12BB',
+    id: '43', title: '低 SPR 頂對的範圍與獎金條件', category: ['SPR'], difficulty: '新手', type: 'Tournament', tableSize: '9max', blinds: '1000/2000', ante: true, tourneyInfo: '後期', userStack: '24000', userBB: 12, position: 'BB', holeCards: [H('K'), H('7')], preAction: 'BTN Min-open 2BB，SB 棄牌，你 Call', effectiveStack: '12BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [C_('K'), D('9'), H('5')], spr: 1.8, description: '底池 5.5BB。Flop (K♣ 9♦ 5♥) 你中頂對。你過牌，BTN 下注 3BB。你剩 10BB (SPR < 2)。', potSize: 8.5, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: '低 SPR 降低打光籌碼所需的相對牌力。本題的全下建議假設對手會用足夠較差牌跟注，且沒有顯著 ICM 壓力；這些條件改變時必須重算。', conceptualError: '無', remember: '低 SPR 是重要條件；頂對是否打光仍取決於範圍、牌面與獎金風險。', nextStepId: 'next_hand' },
@@ -448,7 +448,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '44', title: '兩頭順轉牌賠率不足', category: ['聽牌打法'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BB', holeCards: [C_('J'), C_('T')], preAction: 'CO Open 3BB，你 Call', effectiveStack: '100BB',
+    id: '44', title: '兩頭順轉牌賠率不足', category: ['聽牌打法'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BB', holeCards: [C_('J'), C_('T')], preAction: 'CO Open 3BB，你 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [D('Q'), S('9'), H('3'), C_('2')], potOdds: '33%', description: 'Flop 你過牌跟注 3BB。Turn 2♣，你過牌，CO 下注 12.5BB (整池)。底池 12.5BB。', potSize: 12.5, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '面對整池下注需要約 33% 勝率，兩頭順只有約 17%；中牌後順子牌面明顯，對手會踩剎車，隱含賠率補不回缺口。', conceptualError: '無', remember: '聽牌不是免死金牌——賠率不夠就是棄牌。', nextStepId: 'next_hand' },
@@ -458,7 +458,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '45', title: '卡順加超牌翻牌半詐唬', category: ['聽牌打法'], difficulty: '進階', type: 'Cash Game', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BTN', holeCards: [H('K'), H('Q')], preAction: 'MP Open 3BB，你 Call', effectiveStack: '100BB',
+    id: '45', title: '卡順加超牌翻牌半詐唬', category: ['聽牌打法'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BTN', holeCards: [H('K'), H('Q')], preAction: 'MP Open 3BB，你 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [S('T'), D('9'), H('4')], description: '底池 7.5BB。Flop (T♠ 9♦ 4♥)，MP C-bet 4BB。你有卡順加兩張超牌。', potSize: 11.5, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Raise': { judgment: '正確', score: 10, bestAction: 'Raise', why: '4 張 J 的卡順、6 張可能反超的超牌，加上後門紅心——加注拿回主動權，對手的 AK/AQ 高牌與 55-88 都很難繼續。', conceptualError: '無', remember: '有牌力後備的加注才叫半詐唬，這手牌是教科書等級的材料。', nextStepId: 'next_hand' },
@@ -468,7 +468,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '46', title: '弱同花聽牌多人動作棄牌', category: ['同花聽牌', '多人底池'], difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'BB', holeCards: [H('6'), H('4')], preAction: 'UTG Open 3BB，MP Call，BTN Call，你 BB Call', effectiveStack: '100BB',
+    id: '46', title: '弱同花聽牌多人動作棄牌', category: ['同花聽牌', '多人底池'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'BB', holeCards: [H('6'), H('4')], preAction: 'UTG Open 3BB，MP Call，BTN Call，你 BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [H('Q'), H('9'), S('2')], description: '四人底池 12.5BB。Flop (Q♥ 9♥ 2♠) 你有 6 高同花聽牌。你過牌，UTG 下注 8BB，MP 加注到 24BB，BTN 棄牌，輪到你。', potSize: 44.5, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '低同花聽牌在下注加加注面前是災難：常被更大的同花聽牌壓制，就算中了 6 高同花也可能輸給更大的花。賠率與反向隱含賠率都不允許繼續。', conceptualError: '無', remember: '小花聽小心：多人底池的低同花聽牌中了也可能是第二名。', nextStepId: 'next_hand' },
@@ -478,7 +478,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '47', title: '堅果同花聽加對子短碼全下', category: ['同花聽牌', '聽牌打法', '短碼策略'], difficulty: '中階', type: 'Tournament', blinds: '800/1600', ante: true, tourneyInfo: '中後期', userStack: '28800', userBB: 18, position: 'BB', holeCards: [H('A'), H('4')], preAction: 'CO Open 2.2BB，你 Call', effectiveStack: '18BB',
+    id: '47', title: '堅果同花聽加對子短碼全下', category: ['同花聽牌', '聽牌打法', '短碼策略'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '800/1600', ante: true, tourneyInfo: '中後期', userStack: '28800', userBB: 18, position: 'BB', holeCards: [H('A'), H('4')], preAction: 'CO Open 2.2BB，你 Call', effectiveStack: '18BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [H('8'), D('4'), H('Q')], spr: 2.6, description: '底池 6BB。Flop (8♥ 4♦ Q♥) 你有堅果同花聽牌加底對。你過牌，CO C-bet 3BB。', potSize: 9, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: '堅果同花聽牌加一對，對抗對手的跟注範圍也接近五成勝率，疊加棄牌率後是明確 +EV——短碼最標準的 semi-bluff 全下。', conceptualError: '無', remember: '堅果聽牌 + 一對 + 短碼 = 推，這個公式很少出錯。', nextStepId: 'next_hand' },
@@ -488,7 +488,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '48', title: 'A9s 8BB UTG 全下', category: ['短碼策略', '錦標賽', 'Preflop'], difficulty: '新手', type: 'Tournament', blinds: '1500/3000', ante: true, tourneyInfo: '後期', userStack: '24000', userBB: 8, position: 'UTG', holeCards: [S('A'), S('9')], preAction: '你在 UTG，8BB', effectiveStack: '8BB',
+    id: '48', title: 'A9s 8BB UTG 全下', category: ['短碼策略', '錦標賽', 'Preflop'], difficulty: '新手', type: 'Tournament', tableSize: '9max', blinds: '1500/3000', ante: true, tourneyInfo: '後期', userStack: '24000', userBB: 8, position: 'UTG', holeCards: [S('A'), S('9')], preAction: '你在 UTG，8BB', effectiveStack: '8BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '你在 UTG 持 A9s，只剩 8BB。', potSize: 2.5, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: '本題以一般 chip-EV 的短碼全下策略作教學，A9s 有 A 阻擋牌與同花潛力；實際推牌範圍仍須對應桌上人數、ante、對手跟注與獎金風險。', conceptualError: '無', remember: 'Push/Fold 是短碼學習的簡化模型；少於 10BB 仍可能存在小加注或 limp 策略。', nextStepId: 'next_hand' },
@@ -498,7 +498,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '49', title: 'ATo 面對 CO 短碼全下的隔離', category: ['短碼策略', '錦標賽'], difficulty: '中階', type: 'Tournament', blinds: '1000/2000', ante: true, tourneyInfo: '中後期', userStack: '50000', userBB: 25, position: 'BTN', holeCards: [D('A'), S('T')], preAction: 'CO (9BB) All-in，身後 SB/BB 各約 20BB', effectiveStack: '9BB (對 CO)',
+    id: '49', title: 'ATo 面對 CO 短碼全下的隔離', category: ['短碼策略', '錦標賽'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '1000/2000', ante: true, tourneyInfo: '中後期', userStack: '50000', userBB: 25, position: 'BTN', holeCards: [D('A'), S('T')], preAction: 'CO (9BB) All-in，身後 SB/BB 各約 20BB', effectiveStack: '9BB (對 CO)',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: 'CO 9BB 全下，你在 BTN 持 ATo，身後還有兩個 20BB 的盲注。底池 11.5BB。', potSize: 11.5, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: '再全下隔離：把 SB/BB 的中小對、A9、KQ 這類會分走勝率的牌全部擠出去，單挑 CO 的寬 shove 範圍時 ATo 明顯領先。', conceptualError: '無', remember: '想跟短碼的全下時，先想「我要不要順便把後面的人趕走」。', nextStepId: 'next_hand' },
@@ -508,7 +508,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '50', title: 'K7o 盲注戰 12BB 全下', category: ['短碼策略', '錦標賽'], difficulty: '中階', type: 'Tournament', blinds: '1200/2400', ante: true, tourneyInfo: '後期', userStack: '28800', userBB: 12, position: 'SB', holeCards: [D('K'), C_('7')], preAction: '全部棄牌到你，BB 碼量與你相當', effectiveStack: '12BB',
+    id: '50', title: 'K7o 盲注戰 12BB 全下', category: ['短碼策略', '錦標賽'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '1200/2400', ante: true, tourneyInfo: '後期', userStack: '28800', userBB: 12, position: 'SB', holeCards: [D('K'), C_('7')], preAction: '全部棄牌到你，BB 碼量與你相當', effectiveStack: '12BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '盲注戰。你在 SB 持 K7o，12BB。', potSize: 2.5, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: '盲注戰 12BB 的 K7o 在 Nash 全下表內綽綽有餘：K 高的攤牌價值加上大量的棄牌率，長期明確 +EV。', conceptualError: '無', remember: '盲注戰的推牌範圍比多數人直覺寬得多——照表推，不要憑感覺。', nextStepId: 'next_hand' },
@@ -518,7 +518,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '51', title: 'Q9s BB 面對 SB 短碼全下', category: ['短碼策略', '錦標賽'], difficulty: '新手', type: 'Tournament', blinds: '1000/2000', ante: true, tourneyInfo: '後期', userStack: '40000', userBB: 20, position: 'BB', holeCards: [S('Q'), S('9')], preAction: 'SB (8BB) All-in', effectiveStack: '8BB (對 SB)',
+    id: '51', title: 'Q9s BB 面對 SB 短碼全下', category: ['短碼策略', '錦標賽'], difficulty: '新手', type: 'Tournament', tableSize: '9max', blinds: '1000/2000', ante: true, tourneyInfo: '後期', userStack: '40000', userBB: 20, position: 'BB', holeCards: [S('Q'), S('9')], preAction: 'SB (8BB) All-in', effectiveStack: '8BB (對 SB)',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], potOdds: '41%', description: 'SB 8BB 全下，你在 BB 持 Q9s。你需要再補 7BB 去贏總池約 17BB。', potSize: 10, options: ['Fold', 'Call'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: 'SB 對 BB 的 8BB shove 範圍極寬 (任意 A、任意對子、大量 Kx/Qx/連張)，Q9s 對抗這個範圍約有 45% 勝率，而賠率只要求約 41%。', conceptualError: '無', remember: '面對超寬的 shove 範圍，防守靠的是數學不是牌面好看。', nextStepId: 'next_hand' },
@@ -545,7 +545,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '54', title: '泡沫期籌碼王的壓迫開局', category: ['ICM 壓力', '錦標賽', 'Preflop'], difficulty: '中階', type: 'Tournament', blinds: '2000/4000', ante: true, tourneyInfo: '泡沫期，你是全場籌碼王 (80BB)，盲注位皆為 15-20BB 的中等籌碼', userStack: '320000', userBB: 80, position: 'BTN', holeCards: [S('7'), S('6')], preAction: '前位皆棄牌', effectiveStack: '80BB',
+    id: '54', title: '泡沫期籌碼王的壓迫開局', category: ['ICM 壓力', '錦標賽', 'Preflop'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '2000/4000', ante: true, tourneyInfo: '泡沫期，你是全場籌碼王 (80BB)，盲注位皆為 15-20BB 的中等籌碼', userStack: '320000', userBB: 80, position: 'BTN', holeCards: [S('7'), S('6')], preAction: '前位皆棄牌', effectiveStack: '80BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '泡沫期，你在 BTN 持 76s，盲注位是兩個被 ICM 鎖死的中等籌碼。', potSize: 2.5, options: ['Fold', 'Raise', 'All-in'], feedbacks: {
         'Raise': { judgment: '正確', score: 10, bestAction: 'Raise', why: '中等籌碼在泡沫期被 ICM 鎖死，防守範圍被迫縮到極窄；籌碼王此時的每一次 open 都在印鈔，76s 綽綽有餘。', conceptualError: '無', remember: 'ICM 壓力是雙面刃：壓著別人時，你就是收租的那方。', nextStepId: 'next_hand' },
@@ -555,7 +555,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '55', title: '第二對面對轉牌小注試探', category: ['控池', '邊緣牌'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'CO', holeCards: [S('A'), S('9')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '55', title: '第二對面對轉牌小注試探', category: ['控池', '邊緣牌'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'CO', holeCards: [S('A'), S('9')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [D('K'), H('9'), C_('4'), S('2')], description: 'Flop (K-9-4) 雙方過牌。Turn 2♠，BB 突然領打 3BB。底池 9.5BB。你有第二對 + A 高。', potSize: 9.5, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '小注面前你的第二對加 A 高踢腳對抗試探性下注仍常常領先，賠率又極好。跟注控池，河牌再評估。', conceptualError: '無', remember: '面對小注，中等牌力的正解多半是「便宜地跟、不膨脹底池」。', nextStepId: 'next_hand' },
@@ -565,7 +565,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '56', title: '多人底池頂對弱踢控池', category: ['控池', '邊緣牌', '多人底池'], difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'BTN', holeCards: [H('K'), H('8')], preAction: 'UTG Open 3BB，MP 與 SB Call，你 BTN Call', effectiveStack: '100BB',
+    id: '56', title: '多人底池頂對弱踢控池', category: ['控池', '邊緣牌', '多人底池'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'BTN', holeCards: [H('K'), H('8')], preAction: 'UTG Open 3BB，MP 與 SB Call，你 BTN Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [S('K'), D('7'), C_('3')], description: '四人底池 13BB。Flop (K♠ 7♦ 3♣) 你中頂對但踢腳只有 8。前面全部過牌，輪到你。', potSize: 13, options: ['Check', 'Bet small', 'Bet big'], feedbacks: {
         'Check': { judgment: '正確', score: 10, bestAction: 'Check', why: '四人底池有人持更好 Kx 的機率大增；頂對弱踢下注的結局多半是「更好的牌跟注、更差的牌棄牌」。過牌控池，後面便宜攤牌。', conceptualError: '無', remember: '人越多，你需要的牌力越強——頂對弱踢在多人池只是攤牌牌。', nextStepId: 'next_hand' },
@@ -575,7 +575,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '57', title: '河牌阻擋性下注', category: ['控池', '邊緣牌'], difficulty: '進階', type: 'Cash Game', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BB', holeCards: [S('T'), S('9')], preAction: 'BTN Open 2.5BB，你 Call', effectiveStack: '100BB',
+    id: '57', title: '河牌阻擋性下注', category: ['控池', '邊緣牌'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BB', holeCards: [S('T'), S('9')], preAction: 'BTN Open 2.5BB，你 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [D('9'), C_('6'), H('2'), S('K'), D('3')], description: 'Flop 你過牌跟注 2BB。Turn K♠ 雙方過牌。River 3♦，輪到你先行動。底池 9.5BB，你持第二對。', potSize: 9.5, options: ['Check', 'Bet small', 'Bet big'], feedbacks: {
         'Bet small': { judgment: '正確', score: 10, bestAction: 'Bet small', why: '經典阻擋性下注 (Blocking bet)：OOP 用約四分之一池自己定價攤牌，避免過牌後面對 7BB 的大注陷入兩難。有攤牌價值但撐不起大注的牌最適合這招。', conceptualError: '無', remember: 'OOP 的中等牌用小注買一個便宜的攤牌。', nextStepId: 'next_hand' },
@@ -585,7 +585,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '58', title: '頂對抓雞：聽牌全落空', category: ['抓雞/Bluff Catch'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [D('A'), D('T')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '58', title: '頂對抓雞：聽牌全落空', category: ['抓雞/Bluff Catch'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [D('A'), D('T')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [S('T'), S('8'), H('4'), D('2'), C_('2')], potOdds: '33%', description: 'Flop 你 C-bet 3BB 被跟。Turn (2♦) 雙方過牌。River 2♣，BB 突然下注 12.5BB (整池)。底池 12.5BB。', potSize: 12.5, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: 'BB 的 check-call 範圍塞滿了落空的黑桃同花與 97/J9 順子聽牌；你轉牌放了一街後，河牌的突然重砲正是這些空氣的最後出口。頂對頂踢是完美的抓雞牌。', conceptualError: '無', remember: '抓雞前問一句：他的範圍裡有沒有足夠多「輸了才會這樣打」的牌？', nextStepId: 'next_hand' },
@@ -595,7 +595,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '59', title: '翻牌四條極致慢打', category: ['慢打/Slow Play', '強牌價值'], difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'BB', holeCards: [S('7'), H('7')], preAction: 'CO Open 3BB，你 Call', effectiveStack: '100BB',
+    id: '59', title: '翻牌四條極致慢打', category: ['慢打/Slow Play', '強牌價值'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'BB', holeCards: [S('7'), H('7')], preAction: 'CO Open 3BB，你 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [D('7'), C_('7'), S('Q')], description: '底池 6.5BB。Flop (7♦ 7♣ Q♠) 你中四條！你過牌，CO C-bet 3BB。', potSize: 9.5, options: ['Call', 'Raise', 'All-in'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '你鎖死了整個牌面，對手連一對都很難有。加注只會嚇跑他的空氣——讓他繼續開槍，或讓轉牌給他接上一點什麼。', conceptualError: '無', remember: '慢打的唯一正當理由：你強到對手沒有任何牌能付錢，而牌面安全到不怕免費牌。', nextStepId: 'next_hand' },
@@ -605,7 +605,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '60', title: '河牌成葫蘆反加收割', category: ['強牌價值', 'Value Bet'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [S('5'), D('5')], preAction: 'MP Open 3BB，你 Call', effectiveStack: '100BB',
+    id: '60', title: '河牌成葫蘆反加收割', category: ['強牌價值', 'Value Bet'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [S('5'), D('5')], preAction: 'MP Open 3BB，你 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [C_('Q'), H('5'), D('8'), S('2'), H('Q')], description: 'Flop 你中 set 跟注 4BB，Turn 跟注 10BB。River Q♥ 讓你成葫蘆，MP 第三槍下注 25BB。底池 60.5BB。', potSize: 60.5, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Raise': { judgment: '正確', score: 10, bestAction: 'Raise', why: '河牌的 Q 讓你的 55 升級成葫蘆，壓制對手所有的 Qx 三條——而他的 Qx 面對加注幾乎不可能棄牌。這是整手牌最後一次收價值的機會。', conceptualError: '無', remember: '河牌反超成巨獸時，對手的價值下注就是你加注的請帖。', nextStepId: 'next_hand' },
@@ -615,7 +615,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '61', title: 'A5s 大盲擠壓', category: ['3-Bet/4-Bet', 'Preflop', 'Blocker'], difficulty: '進階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BB', holeCards: [S('A'), S('5')], preAction: 'CO Open 3BB，BTN Call', effectiveStack: '100BB',
+    id: '61', title: 'A5s 大盲擠壓', category: ['3-Bet/4-Bet', 'Preflop', 'Blocker'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BB', holeCards: [S('A'), S('5')], preAction: 'CO Open 3BB，BTN Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: 'CO Open 3BB，BTN 平跟，你在 BB 持 A5s。底池 7.5BB。', potSize: 7.5, options: ['Fold', 'Call', '3-bet'], feedbacks: {
         '3-bet': { judgment: '正確', score: 10, bestAction: '3-bet', why: '教科書擠壓 (Squeeze)：open 加平跟都示弱，場上一堆死錢；你的 A blocker 壓縮對手持 AA/AK 的組合，被跟注了還有同花與順子的翻後潛力。', conceptualError: '無', remember: 'A5s 這類「blocker + 潛力」的牌是擠壓的第一梯隊材料。', nextStepId: 'next_hand' },
@@ -625,7 +625,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '62', title: 'TT 有位置防守 3-bet', category: ['3-Bet/4-Bet', 'Preflop'], difficulty: '中階', type: 'Cash Game', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BTN', holeCards: [S('T'), D('T')], preAction: '你 Open 2.5BB，SB 3-bet 11BB，BB 棄牌', effectiveStack: '100BB',
+    id: '62', title: 'TT 有位置防守 3-bet', category: ['3-Bet/4-Bet', 'Preflop'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BTN', holeCards: [S('T'), D('T')], preAction: '你 Open 2.5BB，SB 3-bet 11BB，BB 棄牌', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: 'SB 3-bet 到 11BB，你在 BTN 持 TT。底池 14.5BB。', potSize: 14.5, options: ['Fold', 'Call', '4-bet (Raise)'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: 'TT 對抗 SB 的 3-bet 範圍太強不能蓋，但 4-bet 又只會被 QQ+/AK 繼續。有位置平跟，讓對手 OOP 打一個範圍劣勢的大底池。', conceptualError: '無', remember: '中等口袋對面對 3-bet 的標準答案：有位置就跟注，讓位置去掙錢。', nextStepId: 'next_hand' },
@@ -635,7 +635,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '63', title: 'A5s 4-bet 詐唬', category: ['3-Bet/4-Bet', 'Blocker', 'Preflop'], difficulty: '進階', type: 'Cash Game', blinds: '5/10', ante: false, userStack: '1000', userBB: 100, position: 'CO', holeCards: [H('A'), H('5')], preAction: '你 Open 2.5BB，BTN 3-bet 8BB', effectiveStack: '100BB',
+    id: '63', title: 'A5s 4-bet 詐唬', category: ['3-Bet/4-Bet', 'Blocker', 'Preflop'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '5/10', ante: false, userStack: '1000', userBB: 100, position: 'CO', holeCards: [H('A'), H('5')], preAction: '你 Open 2.5BB，BTN 3-bet 8BB', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: 'BTN 3-bet 到 8BB，你在 CO 持 A5s。底池 12BB。', potSize: 12, options: ['Fold', 'Call', '4-bet (Raise)'], feedbacks: {
         '4-bet (Raise)': { judgment: '正確', score: 10, bestAction: '4-bet (Raise)', why: '最標準的 4-bet 詐唬牌：A blocker 讓對手持 AA/AK 的組合直接減半，被 5-bet 可以無痛棄牌，被跟注了還有同花與順子的翻後潛力。', conceptualError: '無', remember: '4-bet 詐唬選牌看兩件事：blocker 和被跟注後的可玩性，A5s 兩者兼備。', nextStepId: 'next_hand' },
@@ -645,7 +645,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '64', title: 'ATo UTG 開局紀律', category: ['Preflop'], difficulty: '新手', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'UTG', holeCards: [C_('A'), H('T')], preAction: '9 人桌，你在 UTG 首位行動', effectiveStack: '100BB',
+    id: '64', title: 'ATo UTG 開局紀律', category: ['Preflop'], difficulty: '新手', type: 'Cash Game', tableSize: '9max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'UTG', holeCards: [C_('A'), H('T')], preAction: '9 人桌，你在 UTG 首位行動', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '9 人桌 UTG，你持 ATo。', potSize: 1.5, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '身後還有八個人。ATo 這種容易被壓制的牌在 UTG 進池，遇到反抗時你面對的是 AJ/AQ/AK——中了頂對也常是付錢的那方。', conceptualError: '無', remember: '位置越前，範圍越緊：ATo 是 UTG 紀律的試金石。', nextStepId: 'next_hand' },
@@ -655,7 +655,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '65', title: '99 set 慢打一街後轉攻', category: ['慢打/Slow Play', '強牌價值', 'Value Bet'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'MP', holeCards: [S('9'), D('9')], preAction: '你 Open 3BB，BTN Call', effectiveStack: '100BB',
+    id: '65', title: '99 set 慢打一街後轉攻', category: ['慢打/Slow Play', '強牌價值', 'Value Bet'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'MP', holeCards: [S('9'), D('9')], preAction: '你 Open 3BB，BTN Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [H('9'), C_('4'), D('2'), S('J')], description: 'Flop (9♥ 4♣ 2♦) 你中頂 set 選擇過牌設陷阱，BTN 也過牌。Turn 掉 J♠。底池 7.5BB，你先行動。', potSize: 7.5, options: ['Check', 'Bet half pot', 'Bet big'], feedbacks: {
         'Bet big': { judgment: '正確', score: 10, bestAction: 'Bet big', why: '慢打是有期限的：你已經送出一條免費街，J 又給了對手能跟注的頂對。現在不開始造池，這手 set 最後只會贏一個迷你池。', conceptualError: '無', remember: '慢打最多一條街——之後必須轉入價值模式追回進度。', nextStepId: 'next_hand' },
@@ -665,7 +665,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '66', title: 'AA 有位置平跟瘋子 3-bet', category: ['慢打/Slow Play', '3-Bet/4-Bet', 'Preflop'], villainProfile: 'Maniac (超激進瘋子)', difficulty: '進階', type: 'Cash Game', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BTN', holeCards: [S('A'), H('A')], preAction: '你 Open 2.5BB，SB (瘋子) 3-bet 11BB', effectiveStack: '100BB',
+    id: '66', title: 'AA 有位置平跟瘋子 3-bet', category: ['慢打/Slow Play', '3-Bet/4-Bet', 'Preflop'], villainProfile: 'Maniac (超激進瘋子)', difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BTN', holeCards: [S('A'), H('A')], preAction: '你 Open 2.5BB，SB (瘋子) 3-bet 11BB', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: 'SB 是逢人就 3-bet、翻後三條街開火的瘋子。他 3-bet 到 11BB，你在 BTN 持 AA。', potSize: 14.5, options: ['Fold', 'Call', '4-bet (Raise)'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '對這種對手，他翻後的連續開火就是你最大的收入來源。有位置平跟把他的整個詐唬範圍留在池子裡，讓他替你打光他自己。', conceptualError: '無', remember: '慢打的前提是對手會替你下注——瘋子正是最佳人選。', nextStepId: 'next_hand' },
@@ -675,7 +675,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '67', title: '堅果順讓他開完第三槍', category: ['慢打/Slow Play', '強牌價值'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BB', holeCards: [S('6'), S('5')], preAction: 'BTN Open 2.5BB，你 Call', effectiveStack: '100BB',
+    id: '67', title: '堅果順讓他開完第三槍', category: ['慢打/Slow Play', '強牌價值'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BB', holeCards: [S('6'), S('5')], preAction: 'BTN Open 2.5BB，你 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [D('7'), C_('4'), H('3'), S('K'), D('2')], description: 'Flop (7-4-3) 你中堅果順，過牌跟注 3BB。Turn (K♠) 過牌跟注 7BB。River 2♦，底池 25.5BB，你先行動。對手火力全開。', potSize: 25.5, options: ['Check', 'Bet small', 'Bet big'], feedbacks: {
         'Check': { judgment: '正確', score: 10, bestAction: 'Check', why: '他已經連開兩槍，把河牌讓給他打完——你的過牌加注能收到他第三槍的全部；自己主動下注反而會嚇醒他的空氣牌。', conceptualError: '無', remember: '對手在替你下注時，你唯一的工作是不要打斷他。', nextStepId: 'next_hand' },
@@ -685,7 +685,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '68', title: 'AA 中頂葫蘆鎖死牌面', category: ['慢打/Slow Play', '強牌價值'], difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'MP', holeCards: [H('A'), D('A')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '68', title: 'AA 中頂葫蘆鎖死牌面', category: ['慢打/Slow Play', '強牌價值'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'MP', holeCards: [H('A'), D('A')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [C_('A'), S('6'), D('6')], description: '底池 6.5BB。Flop (A♣ 6♠ 6♦) 你中頂葫蘆。BB 過牌。', potSize: 6.5, options: ['Check', 'Bet small', 'Bet big'], feedbacks: {
         'Check': { judgment: '正確', score: 10, bestAction: 'Check', why: '你把牌面鎖到對手幾乎沒有任何能跟注的牌（A 和 6 都在你和牌面上）。過牌讓他轉牌接上一點什麼，或起詐唬的念頭。', conceptualError: '無', remember: '慢打的標準面：牌面被你鎖死 + 對手範圍空到沒牌能跟。', nextStepId: 'next_hand' },
@@ -695,7 +695,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '69', title: 'A♠ 阻擋堅果同花的詐唬', category: ['Blocker'], difficulty: '進階', type: 'Cash Game', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BTN', holeCards: [S('A'), D('K')], preAction: '你 Open 2.5BB，BB Call', effectiveStack: '100BB',
+    id: '69', title: 'A♠ 阻擋堅果同花的詐唬', category: ['Blocker'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BTN', holeCards: [S('A'), D('K')], preAction: '你 Open 2.5BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [S('Q'), S('9'), S('3'), D('7'), H('2')], description: 'Flop (Q♠ 9♠ 3♠) 你 C-bet 2BB 被跟。Turn、River 雙方過牌到你。牌面三張黑桃，你持 A♠ 但沒有成花。底池 9.5BB，BB 過牌。', potSize: 9.5, options: ['Check', 'Bet small', 'Bet big'], feedbacks: {
         'Bet big': { judgment: '正確', score: 10, bestAction: 'Bet big', why: '你手上的 A♠ 意味著對手不可能持有堅果同花，而他一路的被動也不像大花。大注講述的正是「我有同花」的故事，他的單對很難跟注。', conceptualError: '無', remember: '持有關鍵 blocker 時，你就是最有資格說這個謊的人。', nextStepId: 'next_hand' },
@@ -705,7 +705,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '70', title: 'A♥ 在手擋住他的詐唬', category: ['Blocker', '抓雞/Bluff Catch'], difficulty: '進階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [H('A'), D('K')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '70', title: 'A♥ 在手擋住他的詐唬', category: ['Blocker', '抓雞/Bluff Catch'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [H('A'), D('K')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [H('K'), H('7'), S('2'), D('8'), C_('3')], description: 'Flop (K♥ 7♥ 2♠) 你 C-bet 3BB 被跟，Turn (8♦) 你下注 8BB 被跟。River 3♣ 紅心落空，BB 突然全下 35BB。底池 28.5BB。你持頂對頂踢，且拿著 A♥。', potSize: 28.5, options: ['Fold', 'Call'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '本題假設對手主要用落空紅心聽牌詐唬，且價值組合足夠。A♥ 排除部分 A♥X♥ 詐唬，使跟注較不利；換成 A♣ 可能改善抓詐唬條件，但沒有完整範圍與頻率，不能保證最佳動作翻轉。', conceptualError: '無', remember: '先比較價格與整體價值／詐唬比例，再看 blocker 如何改變組合；單張 blocker 不足以決定跟或棄。', nextStepId: 'next_hand' },
@@ -714,7 +714,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '71', title: 'TT 阻擋成順組合抓雞', category: ['Blocker', '抓雞/Bluff Catch'], difficulty: '進階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BB', holeCards: [D('T'), C_('T')], preAction: 'CO Open 3BB，你 Call', effectiveStack: '100BB',
+    id: '71', title: 'TT 阻擋成順組合抓雞', category: ['Blocker', '抓雞/Bluff Catch'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BB', holeCards: [D('T'), C_('T')], preAction: 'CO Open 3BB，你 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [C_('9'), D('8'), H('2'), S('7'), C_('2')], potOdds: '37%', description: 'Flop (9♣ 8♦ 2♥) 你過牌跟注 3BB，Turn (7♠) 過牌跟注 8BB。River 2♣，你過牌，CO 全下 40BB。底池 28.5BB。你的超對 TT 面對三條街火力。', potSize: 28.5, options: ['Fold', 'Call'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '他要代表的順子是 JT、T6、65——你的兩張 T 直接砍掉 JT 與 T6 的大半組合。加上這條線上無數談不攏的半詐唬，你的超對抓下他範圍裡過重的空氣。', conceptualError: '無', remember: '抓雞的組合學：拿著對手「成牌所需的牌」，他的故事就講不通。', nextStepId: 'next_hand' },
@@ -723,7 +723,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '72', title: 'AA 別讓多人池發生', category: ['多人底池', 'Preflop', '3-Bet/4-Bet'], difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'BTN', holeCards: [D('A'), C_('A')], preAction: 'UTG Open 3BB，MP 與 CO Call', effectiveStack: '100BB',
+    id: '72', title: 'AA 別讓多人池發生', category: ['多人底池', 'Preflop', '3-Bet/4-Bet'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'BTN', holeCards: [D('A'), C_('A')], preAction: 'UTG Open 3BB，MP 與 CO Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: 'UTG Open，兩人平跟，你在 BTN 持 AA。底池 10.5BB。', potSize: 10.5, options: ['Call', '3-bet', 'All-in'], feedbacks: {
         '3-bet': { judgment: '正確', score: 10, bestAction: '3-bet', why: 'AA 單挑勝率 85%，四人池會掉到 55% 左右。大尺寸 3-bet（約 14BB）收割場上死錢，並把牌局擠回你最強的單挑戰場。', conceptualError: '無', remember: 'AA 的最大敵人不是某手牌，是人數——用 3-bet 控制人數。', nextStepId: 'next_hand' },
@@ -733,7 +733,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '73', title: 'JT 頂兩對濕面遭遇戰', category: ['多人底池', '強牌價值'], difficulty: '進階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'CO', holeCards: [H('J'), H('T')], preAction: '你 Open 3BB，BTN、SB、BB Call', effectiveStack: '100BB',
+    id: '73', title: 'JT 頂兩對濕面遭遇戰', category: ['多人底池', '強牌價值'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'CO', holeCards: [H('J'), H('T')], preAction: '你 Open 3BB，BTN、SB、BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [S('J'), S('T'), D('6')], description: '四人底池 12BB。Flop (J♠ T♠ 6♦) 你中頂兩對，下注 8BB，BTN 加注到 24BB，SB 冷跟 24BB，BB 棄牌。輪到你，你還有 89BB。', potSize: 68, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: '加注+冷跟的範圍裡塞滿了同花聽牌、兩頭順與組合聽牌。你的頂兩對現在領先，但幾乎每張轉牌都是災難——把錢在你還領先的這條街全部放進去。', conceptualError: '無', remember: '濕牌面的脆弱強牌：要嘛現在全下，要嘛永遠不知道自己死在哪張牌。', nextStepId: 'next_hand' },
@@ -743,7 +743,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '74', title: '多人池 AK 沒中收槍', category: ['多人底池', '常規戰術'], difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'CO', holeCards: [S('A'), H('K')], preAction: '你 Open 3BB，BTN、SB、BB Call', effectiveStack: '100BB',
+    id: '74', title: '多人池 AK 沒中收槍', category: ['多人底池', '常規戰術'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'CO', holeCards: [S('A'), H('K')], preAction: '你 Open 3BB，BTN、SB、BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [D('9'), D('8'), C_('6')], description: '四人底池 12BB。Flop (9♦ 8♦ 6♣) 完全沒中你。前面都過牌，輪到你。', potSize: 12, options: ['Check', 'Bet small', 'Bet big'], feedbacks: {
         'Check': { judgment: '正確', score: 10, bestAction: 'Check', why: '四個範圍疊在這種連張牌面上，總有人中了什麼。多人池的 C-bet 頻率要大砍，AK 高牌在這裡連一條街都撐不起。', conceptualError: '無', remember: '單挑可以用範圍開槍，多人池只能用牌開槍。', nextStepId: 'next_hand' },
@@ -753,7 +753,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '75', title: '家庭池順子聽牌純賠率', category: ['多人底池', '聽牌打法'], difficulty: '新手', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BB', holeCards: [C_('7'), C_('6')], preAction: 'UTG Open 2.5BB，MP、CO、BTN Call，你 Call', effectiveStack: '100BB',
+    id: '75', title: '家庭池順子聽牌純賠率', category: ['多人底池', '聽牌打法'], difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BB', holeCards: [C_('7'), C_('6')], preAction: 'UTG Open 2.5BB，MP、CO、BTN Call，你 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Flop', communityCards: [D('8'), H('5'), C_('K')], potOdds: '12%', description: '五人底池 13BB。Flop (8♦ 5♥ K♣) 你有兩頭順聽牌。你過牌，UTG 下注 3BB，MP 跟注，BTN 跟注。輪到你，只需再補 3BB。', potSize: 22, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '3BB 進 22BB 的池，只需 12% 勝率——你的兩頭順有 17% 直接命中率加上巨大的隱含賠率（中了順子有三個人付你錢）。', conceptualError: '無', remember: '多人池是聽牌的天堂：便宜的價格 + 成倍的隱含賠率。', nextStepId: 'next_hand' },
@@ -783,7 +783,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '78', title: '泡沫期挑短碼打', category: ['ICM 壓力', '錦標賽', '短碼策略'], difficulty: '中階', type: 'Tournament', blinds: '2000/4000', ante: true, tourneyInfo: '泡沫期，盲注位分別剩 10BB 與 9BB，你 12BB', userStack: '48000', userBB: 12, position: 'BTN', holeCards: [D('A'), D('4')], preAction: '前位皆棄牌', effectiveStack: '12BB',
+    id: '78', title: '泡沫期挑短碼打', category: ['ICM 壓力', '錦標賽', '短碼策略'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '2000/4000', ante: true, tourneyInfo: '泡沫期，盲注位分別剩 10BB 與 9BB，你 12BB', userStack: '48000', userBB: 12, position: 'BTN', holeCards: [D('A'), D('4')], preAction: '前位皆棄牌', effectiveStack: '12BB',
     steps: [
       { id: '1', street: 'Preflop', communityCards: [], description: '泡沫期，你在 BTN 持 A4s (12BB)，身後盲注位分別是 10BB 和 9BB。', potSize: 2.5, options: ['Fold', 'Raise', 'All-in'], feedbacks: {
         'All-in': { judgment: '正確', score: 10, bestAction: 'All-in', why: '泡沫期打架要挑比你短的：他們每一次跟注都賭上整個賽事，你輸了卻還活著。ICM 把你的 fold equity 放大到平時的兩倍，A4s 綽綽有餘。', conceptualError: '無', remember: '泡沫期的籌碼階級：壓比你短的，躲比你長的。', nextStepId: 'next_hand' },
@@ -793,7 +793,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '79', title: '頂對面對河牌小注', category: ['抓雞/Bluff Catch', '控池'], difficulty: '中階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'HJ', holeCards: [S('A'), D('J')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '79', title: '頂對面對河牌小注', category: ['抓雞/Bluff Catch', '控池'], difficulty: '中階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'HJ', holeCards: [S('A'), D('J')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [H('J'), C_('8'), D('4'), S('Q'), H('3')], potOdds: '18%', description: 'Flop 你 C-bet 2BB 被跟。Turn (Q♠) 雙方過牌。River 3♥，BB 領打小注 3BB。底池 13.5BB。', potSize: 13.5, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '四分之一池的小注只需要 18% 勝率就打平。這種尺寸多半是薄價值或阻擋性下注，你的頂對 J 對抗它的範圍還有大把勝率。', conceptualError: '無', remember: '對小注棄牌要非常吝嗇——那是全桌最便宜的攤牌票。', nextStepId: 'next_hand' },
@@ -803,7 +803,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '80', title: '被動玩家河牌突然加注', category: ['抓雞/Bluff Catch'], villainProfile: 'Loose Passive (休閒跟注型)', difficulty: '新手', type: 'Cash Game', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'MP', holeCards: [S('K'), C_('K')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
+    id: '80', title: '被動玩家河牌突然加注', category: ['抓雞/Bluff Catch'], villainProfile: 'Loose Passive (休閒跟注型)', difficulty: '新手', type: 'Cash Game', tableSize: '6max', blinds: '1/3', ante: false, userStack: '300', userBB: 100, position: 'MP', holeCards: [S('K'), C_('K')], preAction: '你 Open 3BB，BB Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [D('Q'), S('7'), H('4'), D('5'), C_('2')], description: 'Flop 你下注 3BB、Turn 下注 8BB 都被跟。River 2♣ 你下注 14BB，BB 突然加注全下 60BB。底池 42.5BB。', potSize: 42.5, options: ['Fold', 'Call'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '整手被動跟注的休閒玩家，河牌的突然加注不是詐唬——是 67、44、Q7 這些你想不到的兩對三條。KK 在這裡付錢純屬自願捐款。', conceptualError: '無', remember: '被動玩家的加注是全撲克最誠實的訊號，尤其在河牌。', nextStepId: 'next_hand' },
@@ -812,7 +812,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '81', title: '雙過牌後的河牌超額下注', category: ['抓雞/Bluff Catch'], difficulty: '進階', type: 'Cash Game', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BB', holeCards: [S('9'), C_('9')], preAction: 'BTN Open 2.5BB，你 Call', effectiveStack: '100BB',
+    id: '81', title: '雙過牌後的河牌超額下注', category: ['抓雞/Bluff Catch'], difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'BB', holeCards: [S('9'), C_('9')], preAction: 'BTN Open 2.5BB，你 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [D('K'), S('7'), H('4'), C_('2'), H('6')], potAccounting: riverPriceLedger, potOdds: `${(riverPriceThreshold * 100).toFixed(2)}%`, description: `SB 棄牌留下 0.4BB；BTN 與 BB 各投入 2.5BB。Flop 與 Turn 雙方過牌。River 你過牌，BTN 下注 15BB，當前底池 ${riverPricePot}BB（含對手下注）。本題直接給定你對其下注範圍的攤牌勝率 40%，不計抽水；只比較 Fold / Call。`, potSize: riverPricePot, assumptions: ['勝率 40% 是明列的數學輸入，不是由兩次過牌推算出的範圍。', '只比較河牌 Fold / Call，無後續下注，不計抽水。'], strategySource: 'Exact pot accounting and stated-equity arithmetic.', options: ['Fold', 'Call'], feedbacks: {
         'Call': { judgment: '錯誤', score: 2, bestAction: 'Fold', why: `跟注門檻是 15 / (${riverPricePot} + 15) = ${(riverPriceThreshold * 100).toFixed(2)}%。給定 40% 勝率時 Call EV = ${riverPriceCallEv}BB。對手曾過牌並不能證明他沒有價值牌。`, conceptualError: '沒有用給定勝率比較正確價格。', remember: '先對帳底池，再比較勝率與價格；不能靠下注故事認定對手都在詐唬。', nextStepId: 'next_hand', evidence: {sourceConfidence:'exact-math',objective:'Given 40% equity and explicit zero-rake river pot ledger.',actionEvBB:riverPriceCallEv,bestEvBB:0,evLossBB:-riverPriceCallEv,reversals:[`給定攤牌勝率超過 ${(riverPriceThreshold * 100).toFixed(2)}% 時，Call 才優於 Fold。`]} },
@@ -821,7 +821,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '82', title: '同花聽牌面對全下的純數學', category: ['同花聽牌', '聽牌打法'], difficulty: '中階', type: 'Tournament', blinds: '600/1200', ante: true, tourneyInfo: '中期', userStack: '30000', userBB: 25, position: 'BB', holeCards: [H('K'), H('Q')], preAction: 'BTN Open 2.2BB，你 Call', effectiveStack: '15BB (對 BTN)',
+    id: '82', title: '同花聽牌面對全下的純數學', category: ['同花聽牌', '聽牌打法'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '600/1200', ante: true, tourneyInfo: '中期', userStack: '30000', userBB: 25, position: 'BB', holeCards: [H('K'), H('Q')], preAction: 'BTN Open 2.2BB，你 Call', effectiveStack: '15BB (對 BTN)',
     steps: [
       { id: '1', street: 'Flop', communityCards: [H('9'), H('6'), S('2')], potOdds: '42%', description: '底池 6BB。Flop (9♥ 6♥ 2♠) 你有 K 高同花聽牌加兩張超牌。BTN 直接全下 15BB。', potSize: 21, options: ['Fold', 'Call'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: '需要 42% 勝率：9 張同花 outs 約 35%，加上 K/Q 超牌對抗他的中小對全下範圍，實際勝率約 45%。看起來像英雄跟注，其實是純數學。', conceptualError: '無', remember: '面對全下沒有後續決策，只剩一道算術題——算完就照答案做。', nextStepId: 'next_hand' },
@@ -830,7 +830,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '83', title: '非堅果同花對上岩石的加注', category: ['同花聽牌', '抓雞/Bluff Catch'], villainProfile: 'Tight Passive (岩石)', difficulty: '進階', type: 'Cash Game', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [S('9'), S('8')], preAction: 'CO Open 3BB，你 Call', effectiveStack: '100BB',
+    id: '83', title: '非堅果同花對上岩石的加注', category: ['同花聽牌', '抓雞/Bluff Catch'], villainProfile: 'Tight Passive (岩石)', difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '1/2', ante: false, userStack: '200', userBB: 100, position: 'BTN', holeCards: [S('9'), S('8')], preAction: 'CO Open 3BB，你 Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [S('A'), S('6'), H('2'), S('Q')], description: 'Flop (A♠ 6♠ 2♥) CO C-bet 4BB 你跟注。Turn Q♠ 完成你的同花，CO 過牌，你下注 10BB，CO 突然 check-raise 到 32BB。底池 57.5BB。', potSize: 57.5, options: ['Fold', 'Call', 'All-in'], feedbacks: {
         'Fold': { judgment: '正確', score: 10, bestAction: 'Fold', why: '岩石的 check-raise 就是堅果區：K♠J♠、J♠T♠ 的更大同花，或者準備在配對河牌反超的 set。你的 9 高花對他而言只是抓雞牌，而岩石不詐唬。', conceptualError: '無', remember: '同花分大小，對手分類型——非堅果花碰上岩石的加注，先想想誰會這樣打。', nextStepId: 'next_hand' },
@@ -840,7 +840,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '84', title: '對手全落空:過牌勝過薄價值', category: ['Value Bet', '抓雞/Bluff Catch'], villainProfile: 'Aggressive Reg (會開槍的常客)', difficulty: '進階', type: 'Cash Game', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'MP', holeCards: [S('K'), C_('Q')], preAction: '你 Open 3BB，BTN Call', effectiveStack: '100BB',
+    id: '84', title: '對手全落空:過牌勝過薄價值', category: ['Value Bet', '抓雞/Bluff Catch'], villainProfile: 'Aggressive Reg (會開槍的常客)', difficulty: '進階', type: 'Cash Game', tableSize: '6max', blinds: '2/5', ante: false, userStack: '500', userBB: 100, position: 'MP', holeCards: [S('K'), C_('Q')], preAction: '你 Open 3BB，BTN Call', effectiveStack: '100BB',
     steps: [
       { id: '1', street: 'River', communityCards: [D('K'), D('9'), S('4'), C_('7'), H('2')], description: 'Flop (K♦ 9♦ 4♠) 你 C-bet 3BB 被跟，Turn (7♣) 下注 9BB 被跟。River 2♥ 方塊全落空。底池 31.5BB，你先行動。', potSize: 31.5, options: ['Check', 'Bet half pot', 'Bet big'], feedbacks: {
         'Check': { judgment: '正確', score: 10, bestAction: 'Check', why: '兩條街下注已把他的範圍過濾成大量方塊聽牌加少數 9x/Kx。落空的聽牌不會跟你第三槍，但只要你過牌，它們就可能變成詐唬——過牌-跟注的期望超過薄價值。', conceptualError: '無', remember: '河牌下注前先問：他跟得起的牌多，還是他會拿來詐唬的牌多？', nextStepId: 'next_hand' },
@@ -850,7 +850,7 @@ export const scenarios: Scenario[] = [
     ]
   },
   {
-    id: '85', title: 'SPR 中段的耐心 check-call', category: ['SPR', '控池', '邊緣牌'], difficulty: '中階', type: 'Tournament', blinds: '500/1000', ante: true, tourneyInfo: '中期', userStack: '40000', userBB: 40, position: 'BB', holeCards: [S('A'), S('J')], preAction: 'BTN Open 2.5BB，你 Call', effectiveStack: '40BB',
+    id: '85', title: 'SPR 中段的耐心 check-call', category: ['SPR', '控池', '邊緣牌'], difficulty: '中階', type: 'Tournament', tableSize: '9max', blinds: '500/1000', ante: true, tourneyInfo: '中期', userStack: '40000', userBB: 40, position: 'BB', holeCards: [S('A'), S('J')], preAction: 'BTN Open 2.5BB，你 Call', effectiveStack: '40BB',
     steps: [
       { id: '1', street: 'Turn', communityCards: [D('J'), C_('8'), H('3'), D('6')], spr: 2.9, description: 'Flop (J♦ 8♣ 3♥) 你過牌跟注 3BB。Turn 6♦，你過牌，BTN 再下注 8BB。底池 20BB (SPR ≈ 3)。', potSize: 20, options: ['Fold', 'Call', 'Raise'], feedbacks: {
         'Call': { judgment: '正確', score: 10, bestAction: 'Call', why: 'SPR 中段是最需要耐心的區間：頂對好踢跟得起兩條街，但主動加注只會被更強的範圍套住。維持 check-call，河牌再依他的第三槍與牌面做結。', conceptualError: '無', remember: 'SPR 低就套池、SPR 高就控池、SPR 中間就耐心——不搶戲、不棄守。', nextStepId: 'next_hand' },

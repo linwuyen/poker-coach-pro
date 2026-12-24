@@ -23,8 +23,9 @@ export function saveTrainingTrack(track: TrainingTrack, storage: TrackStorage = 
 
 export function trainingTrackLabel(track: TrainingTrack): string { return track === 'cash' ? '現金桌 Cash' : '錦標賽 MTT'; }
 
+/** Accepts "18BB" and "9BB (對 CO)": a trailing parenthetical only names whose stack sets the effective depth. */
 export function scenarioEffectiveStackBB(scenario: Scenario): number | undefined {
-  const match = /^\s*(\d+(?:\.\d+)?)\s*BB\s*$/i.exec(scenario.effectiveStack);
+  const match = /^\s*(\d+(?:\.\d+)?)\s*BB\s*(?:[(（][^()（）]*[)）]\s*)?$/i.exec(scenario.effectiveStack);
   const stack = match ? Number(match[1]) : undefined;
   return stack !== undefined && Number.isFinite(stack) && stack > 0 ? stack : undefined;
 }
