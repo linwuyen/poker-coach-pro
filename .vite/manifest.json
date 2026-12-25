@@ -1,0 +1,305 @@
+{
+  "_icons-vendor-Aq2TK1ZZ.js": {
+    "file": "assets/icons-vendor-Aq2TK1ZZ.js",
+    "name": "icons-vendor",
+    "imports": [
+      "_react-vendor-sXpfDjey.js"
+    ]
+  },
+  "_index-Bi6sgmDC.js": {
+    "file": "assets/index-Bi6sgmDC.js",
+    "name": "index"
+  },
+  "_rangeEngine-D10UcSEP.js": {
+    "file": "assets/rangeEngine-D10UcSEP.js",
+    "name": "rangeEngine"
+  },
+  "_react-vendor-sXpfDjey.js": {
+    "file": "assets/react-vendor-sXpfDjey.js",
+    "name": "react-vendor"
+  },
+  "index.html": {
+    "file": "assets/index-BmfbSuLd.js",
+    "name": "index",
+    "src": "index.html",
+    "isEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ],
+    "dynamicImports": [
+      "src/features/range/RangeReadingTrainer.tsx",
+      "src/features/range/RangeGridTrainer.tsx",
+      "src/features/training/CounterfactualTrainer.tsx",
+      "src/features/analysis/CalibrationDashboard.tsx",
+      "src/features/analysis/CurrentHandAnalysis.tsx",
+      "src/features/analysis/EffectivenessDashboard.tsx",
+      "src/features/analysis/ExperimentDashboard.tsx",
+      "src/features/analysis/MinimalFlipAnalysis.tsx",
+      "src/features/analysis/PostflopTruthLab.tsx",
+      "src/features/analysis/SkillGraphDashboard.tsx",
+      "src/features/analysis/TruthOpsDashboard.tsx",
+      "src/features/learning/EquityWorkbench.tsx",
+      "src/features/range/RangeReadingTrainer.tsx",
+      "src/features/strategy/SolverSurfaceLab.tsx",
+      "src/features/training/ContrastiveTrainer.tsx",
+      "src/features/training/CounterfactualTrainer.tsx",
+      "src/features/training/DecisionBoundaryMap.tsx",
+      "src/features/training/ExamMode.tsx",
+      "src/features/training/PokerBenchTrainer.tsx",
+      "src/features/training/SemanticCounterfactualTrainer.tsx",
+      "src/features/training/SizingTrainer.tsx",
+      "src/features/training/VariantTrainer.tsx",
+      "src/features/tournament/FgsWorkbench.tsx",
+      "src/features/tournament/IcmWorkbench.tsx"
+    ],
+    "css": [
+      "assets/index-CIAVWMdU.css"
+    ]
+  },
+  "src/features/analysis/CalibrationDashboard.tsx": {
+    "file": "assets/CalibrationDashboard-DrF39-6e.js",
+    "name": "CalibrationDashboard",
+    "src": "src/features/analysis/CalibrationDashboard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/analysis/CurrentHandAnalysis.tsx": {
+    "file": "assets/CurrentHandAnalysis-BLbyLtWP.js",
+    "name": "CurrentHandAnalysis",
+    "src": "src/features/analysis/CurrentHandAnalysis.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/analysis/EffectivenessDashboard.tsx": {
+    "file": "assets/EffectivenessDashboard-BBnSeSOw.js",
+    "name": "EffectivenessDashboard",
+    "src": "src/features/analysis/EffectivenessDashboard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/analysis/ExperimentDashboard.tsx": {
+    "file": "assets/ExperimentDashboard-B23GEauL.js",
+    "name": "ExperimentDashboard",
+    "src": "src/features/analysis/ExperimentDashboard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/analysis/MinimalFlipAnalysis.tsx": {
+    "file": "assets/MinimalFlipAnalysis-CR9uSn__.js",
+    "name": "MinimalFlipAnalysis",
+    "src": "src/features/analysis/MinimalFlipAnalysis.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/analysis/PostflopTruthLab.tsx": {
+    "file": "assets/PostflopTruthLab-B2zd4yrd.js",
+    "name": "PostflopTruthLab",
+    "src": "src/features/analysis/PostflopTruthLab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/analysis/SkillGraphDashboard.tsx": {
+    "file": "assets/SkillGraphDashboard-DJgvKrkd.js",
+    "name": "SkillGraphDashboard",
+    "src": "src/features/analysis/SkillGraphDashboard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/analysis/TruthOpsDashboard.tsx": {
+    "file": "assets/TruthOpsDashboard-bhmRxMz_.js",
+    "name": "TruthOpsDashboard",
+    "src": "src/features/analysis/TruthOpsDashboard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "_index-Bi6sgmDC.js",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/learning/EquityWorkbench.tsx": {
+    "file": "assets/EquityWorkbench-uOyKgllC.js",
+    "name": "EquityWorkbench",
+    "src": "src/features/learning/EquityWorkbench.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/range/RangeGridTrainer.tsx": {
+    "file": "assets/RangeGridTrainer-DWXtLRFl.js",
+    "name": "RangeGridTrainer",
+    "src": "src/features/range/RangeGridTrainer.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/range/RangeReadingTrainer.tsx": {
+    "file": "assets/RangeReadingTrainer-xRsr1wWm.js",
+    "name": "RangeReadingTrainer",
+    "src": "src/features/range/RangeReadingTrainer.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_rangeEngine-D10UcSEP.js",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/strategy/SolverSurfaceLab.tsx": {
+    "file": "assets/SolverSurfaceLab-BdjyPXbr.js",
+    "name": "SolverSurfaceLab",
+    "src": "src/features/strategy/SolverSurfaceLab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_index-Bi6sgmDC.js",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/tournament/FgsWorkbench.tsx": {
+    "file": "assets/FgsWorkbench-Dn2MOt0l.js",
+    "name": "FgsWorkbench",
+    "src": "src/features/tournament/FgsWorkbench.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/tournament/IcmWorkbench.tsx": {
+    "file": "assets/IcmWorkbench-Wq6dZOYA.js",
+    "name": "IcmWorkbench",
+    "src": "src/features/tournament/IcmWorkbench.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/training/ContrastiveTrainer.tsx": {
+    "file": "assets/ContrastiveTrainer-HxYT8HOe.js",
+    "name": "ContrastiveTrainer",
+    "src": "src/features/training/ContrastiveTrainer.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/training/CounterfactualTrainer.tsx": {
+    "file": "assets/CounterfactualTrainer-Cp34kpu9.js",
+    "name": "CounterfactualTrainer",
+    "src": "src/features/training/CounterfactualTrainer.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_rangeEngine-D10UcSEP.js",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/training/DecisionBoundaryMap.tsx": {
+    "file": "assets/DecisionBoundaryMap-CEFbirY6.js",
+    "name": "DecisionBoundaryMap",
+    "src": "src/features/training/DecisionBoundaryMap.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/training/ExamMode.tsx": {
+    "file": "assets/ExamMode-ByV28UIM.js",
+    "name": "ExamMode",
+    "src": "src/features/training/ExamMode.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/training/PokerBenchTrainer.tsx": {
+    "file": "assets/PokerBenchTrainer-DxayFeRn.js",
+    "name": "PokerBenchTrainer",
+    "src": "src/features/training/PokerBenchTrainer.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/training/SemanticCounterfactualTrainer.tsx": {
+    "file": "assets/SemanticCounterfactualTrainer-MLUrxviv.js",
+    "name": "SemanticCounterfactualTrainer",
+    "src": "src/features/training/SemanticCounterfactualTrainer.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/training/SizingTrainer.tsx": {
+    "file": "assets/SizingTrainer-ELGbRQ6u.js",
+    "name": "SizingTrainer",
+    "src": "src/features/training/SizingTrainer.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "src/features/training/PokerBenchTrainer.tsx",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  },
+  "src/features/training/VariantTrainer.tsx": {
+    "file": "assets/VariantTrainer-Dqrbl7To.js",
+    "name": "VariantTrainer",
+    "src": "src/features/training/VariantTrainer.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "_react-vendor-sXpfDjey.js",
+      "index.html",
+      "_icons-vendor-Aq2TK1ZZ.js"
+    ]
+  }
+}
