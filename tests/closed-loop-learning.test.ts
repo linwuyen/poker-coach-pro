@@ -445,7 +445,8 @@ test('closed-loop product surfaces are actually wired into the player flow', () 
   assert.match(exam, /examStartedAt/);
   assert.match(exam, /examCompletedAt/);
   assert.match(history, /locks\.request\(HISTORY_WRITE_LOCK,\s*\{\s*mode:\s*'exclusive'\s*\}/);
-  assert.match(history, /mergeHistorySnapshots\(loadHistory\(\),\s*items\)/);
+  assert.match(history, /mergeHistorySnapshots\(loadLocalHistory\(\),\s*items\)/);
+  assert.match(history, /updateHistoryCoordinated\(latest => mergeHistorySnapshots\(latest, items\)\)/);
   assert.match(exam, /await updateHistoryExclusive/);
   assert.match(exam, /initialHistory/);
   assert.match(exam, /submissionLock\.current/);

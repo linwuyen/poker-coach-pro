@@ -70,24 +70,21 @@ try {
       const { createRoot } = (await import('/poker-coach-pro/node_modules/.vite/deps/react-dom_client.js')).default;
       const { SolverDecisionSession } =
         await import('/poker-coach-pro/src/features/training/SolverDecisionSession.tsx');
-      const { persistHistoryItem } = await import('/poker-coach-pro/src/utils/history.ts');
-      localStorage.setItem(
-        'poker_training_history_v6',
-        JSON.stringify([
-          {
-            attemptId: 'prior',
-            scenarioId: 'stale-previous',
-            stepId: 'stale',
-            trainingType: 'scenario',
-            street: 'River',
-            position: 'BB',
-            category: [],
-            score: 0,
-            judgment: 'test',
-            timestamp: 1,
-          },
-        ]),
-      );
+      const { persistHistoryItem, updateHistoryCoordinated } = await import('/poker-coach-pro/src/utils/history.ts');
+      await updateHistoryCoordinated(() => [
+        {
+          attemptId: 'prior',
+          scenarioId: 'stale-previous',
+          stepId: 'stale',
+          trainingType: 'scenario',
+          street: 'River',
+          position: 'BB',
+          category: [],
+          score: 0,
+          judgment: 'test',
+          timestamp: 1,
+        },
+      ]);
       document.querySelector('#root').style.display = 'none';
       const host = document.createElement('div');
       document.body.appendChild(host);
@@ -138,7 +135,7 @@ try {
       `JSON.parse(new URLSearchParams(document.querySelector('[data-analysis-route="#current-analysis"]').getAttribute('href').split('?')[1]).get('ctx'))`,
     );
   const context = await readContext();
-  assert.equal(await evaluate(send, `JSON.parse(localStorage.getItem('poker_training_history_v6')).length`), 1);
+  assert.equal(await evaluate(send, `pokerCoachDebug.history().length`), 1);
   assert.equal(context.scenarioId, 'daily-solver:postflop_10k_test:postflop-123');
   assert.equal(context.datasetRowId, 'postflop-123');
   assert.equal(context.source, 'pokerbench');
@@ -149,9 +146,9 @@ try {
   assert.deepEqual(context.heroCards, ['As', 'Qd']);
   assert.deepEqual(context.boardCards, ['Qh', '8d', '2c', 'Ks']);
   await evaluate(send, 'window.releaseRuntimeLock(); true');
-  await waitFor(send, `JSON.parse(localStorage.getItem('poker_training_history_v6')).length === 2`, 'solver commit');
+  await waitFor(send, `pokerCoachDebug.history().length === 2`, 'solver commit');
   assert.deepEqual(await readContext(), context);
-  const review = await evaluate(send, `JSON.parse(localStorage.getItem('poker_training_history_v6')).at(-1)`);
+  const review = await evaluate(send, `pokerCoachDebug.history().at(-1)`);
   assert.equal(review.isReview, true);
   assert.equal(review.isUnseen, false);
   assert.equal(review.isTransferTest, false);
@@ -159,7 +156,10 @@ try {
   console.log('Verified solver context while history writes are locked; exposed review stays review-only.');
 
   await reloadAndWait(send, 'Boolean(document.querySelector("[data-testid=volume-first-home]"))', 'reloaded home');
-  await evaluate(send, `localStorage.removeItem('poker_training_history_v6'); location.hash = '#range-reading'; true`);
+  await evaluate(
+    send,
+    `import('/poker-coach-pro/src/utils/history.ts').then(async history => { await history.clearHistoryCoordinated(); location.hash = '#range-reading'; return true; })`,
+  );
   await waitFor(send, 'document.body.textContent.includes("18BB CO 直接推進")', 'range question');
   const clickText = async text => {
     const clicked = await evaluate(
@@ -200,11 +200,7 @@ try {
   await answerCounterfactual();
   await clickText('下一個邊界');
   await answerCounterfactual();
-  await waitFor(
-    send,
-    `JSON.parse(localStorage.getItem('poker_training_history_v6') || '[]').length === 14`,
-    'all drill commits',
-  );
+  await waitFor(send, `pokerCoachDebug.history().length === 14`, 'all drill commits');
   await reloadAndWait(send, 'document.body.textContent.includes("提交三個反事實決策")', 'reloaded drill route');
   const accounting = await evaluate(
     send,
@@ -231,7 +227,7 @@ try {
   console.log('Verified Range and Counterfactual reload: 14 records, 7 Cash and 7 MTT by question format.');
   await evaluate(
     send,
-    `localStorage.setItem('poker_training_history_v6',JSON.stringify(JSON.parse(localStorage.getItem('poker_training_history_v6')).map(item=>({...item,timestamp:Date.now()-2*86400000,nextReviewAt:Date.now()-1}))));location.hash='';true`,
+    `import('/poker-coach-pro/src/utils/history.ts').then(async history => { await history.updateHistoryCoordinated(latest => latest.map(item=>({...item,timestamp:Date.now()-2*86400000,nextReviewAt:Date.now()-1}))); location.hash=''; return true; })`,
   );
   await waitFor(send, 'Boolean(document.querySelector("[data-testid=volume-first-home]"))', 'due drill homepage');
   for (const [track, format] of [
@@ -251,7 +247,7 @@ try {
       format + ' due drill entries',
     );
     for (const kind of ['range', 'counterfactual']) {
-      const before = await evaluate(send, `JSON.parse(localStorage.getItem('poker_training_history_v6')).length`);
+      const before = await evaluate(send, `pokerCoachDebug.history().length`);
       await evaluate(
         send,
         `Array.from(document.querySelectorAll('[data-testid="start-due-drill-review"]')).find(b=>b.dataset.reviewId.startsWith('${kind}-')).click();true`,
@@ -263,15 +259,8 @@ try {
       );
       if (kind === 'range') await answerRange();
       else await answerCounterfactual();
-      await waitFor(
-        send,
-        `JSON.parse(localStorage.getItem('poker_training_history_v6')).length>${before}`,
-        'review persistence',
-      );
-      const reviewed = await evaluate(
-        send,
-        `JSON.parse(localStorage.getItem('poker_training_history_v6')).slice(${before})`,
-      );
+      await waitFor(send, `pokerCoachDebug.history().length>${before}`, 'review persistence');
+      const reviewed = await evaluate(send, `pokerCoachDebug.history().slice(${before})`);
       assert.equal(reviewed.length, kind === 'range' ? 4 : 3);
       assert.ok(
         reviewed.every(
@@ -299,40 +288,73 @@ try {
     'Verified Cash and MTT due drill queues: original Range/Counterfactual replay, review-only evidence, rescheduling and reload.',
   );
 
-  // A full browser store must never blank the training screen or drop a decision silently.
+  // History lives in IndexedDB, so a full localStorage must not stop decisions from saving.
+  const answerNextDecision = async label => {
+    await waitFor(
+      send,
+      `Boolean(document.querySelector('[data-testid="decision-action"]:not(:disabled), [data-testid="solver-action"]:not(:disabled)'))`,
+      label,
+    );
+    await evaluate(
+      send,
+      `document.querySelector('[data-testid="decision-action"]:not(:disabled), [data-testid="solver-action"]:not(:disabled)').click(); true`,
+    );
+  };
+  const openTrainingTable = async label => {
+    await reloadAndWait(send, 'Boolean(document.querySelector("[data-testid=volume-first-home]"))', label + ' home');
+    await evaluate(
+      send,
+      `Array.from(document.querySelectorAll('button')).find(button=>button.textContent?.trim().startsWith('訓練'))?.click(); true`,
+    );
+    await waitFor(send, 'Boolean(document.querySelector("[data-testid=start-volume-session]"))', label + ' train page');
+    await evaluate(send, `document.querySelector('[data-testid="start-volume-session"]').click(); true`);
+  };
+  assert.equal(await evaluate(send, 'pokerCoachDebug.historyBackend()'), 'indexeddb');
+  assert.equal(await evaluate(send, `localStorage.getItem('poker_training_history_v6')`), null);
   const padded = await evaluate(
     send,
     `(() => { let pad = 0; for (let step = 8388608; step >= 1; step = Math.floor(step / 2)) { try { localStorage.setItem('zz_e2e_pad', 'x'.repeat(pad + step)); pad += step; } catch {} } return pad; })()`,
   );
-  assert.ok(padded > 0, 'storage padding');
-  const storedBeforeFull = await evaluate(send, `localStorage.getItem('poker_training_history_v6')`);
-  await reloadAndWait(send, 'Boolean(document.querySelector("[data-testid=volume-first-home]"))', 'full-store home');
-  await waitFor(send, 'Boolean(document.querySelector("[data-testid=storage-low-warning]"))', 'low storage warning');
-  await evaluate(
-    send,
-    `Array.from(document.querySelectorAll('button')).find(button=>button.textContent?.trim().startsWith('訓練'))?.click(); true`,
-  );
-  await waitFor(send, 'Boolean(document.querySelector("[data-testid=start-volume-session]"))', 'full-store train page');
-  await evaluate(send, `document.querySelector('[data-testid="start-volume-session"]').click(); true`);
+  assert.ok(padded > 0, 'localStorage padding');
+  await openTrainingTable('full localStorage');
+  const beforeFullLocalStorage = await evaluate(send, 'pokerCoachDebug.history().length');
+  await answerNextDecision('decision with a full localStorage');
   await waitFor(
     send,
-    `Boolean(document.querySelector('[data-testid="decision-action"]:not(:disabled), [data-testid="solver-action"]:not(:disabled)'))`,
-    'decision with a full store',
+    `pokerCoachDebug.history().length === ${beforeFullLocalStorage + 1}`,
+    'decision saved with a full localStorage',
   );
+  assert.equal(await evaluate(send, 'Boolean(document.querySelector("[data-testid=storage-alert]"))'), false);
+  await evaluate(send, `localStorage.removeItem('zz_e2e_pad'); true`);
+  console.log('Verified full localStorage: decisions still save to IndexedDB.');
+
+  // When IndexedDB refuses a write the failure must be loud: training stays up, the
+  // learner is told, and committed history is untouched. Chrome's real quota is enforced
+  // only after buffered writes are flushed, so the refusal is injected at the store.
+  await openTrainingTable('refused write');
+  const committedBeforeRefusal = await evaluate(send, 'pokerCoachDebug.history().length');
   await evaluate(
     send,
-    `document.querySelector('[data-testid="decision-action"]:not(:disabled), [data-testid="solver-action"]:not(:disabled)').click(); true`,
+    `window.realHistoryAdd = IDBObjectStore.prototype.add; IDBObjectStore.prototype.add = function () { throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); }; true`,
   );
-  await waitFor(send, 'Boolean(document.querySelector("[data-testid=storage-alert]"))', 'unsaved decision alert');
-  assert.equal(
-    await evaluate(send, 'Boolean(document.querySelector("[data-testid=infinite-training-table]"))'),
-    true,
-    'training table survives a full store',
+  try {
+    await answerNextDecision('decision with a refused write');
+    await waitFor(send, 'Boolean(document.querySelector("[data-testid=storage-alert]"))', 'unsaved decision alert');
+    assert.equal(
+      await evaluate(send, 'Boolean(document.querySelector("[data-testid=infinite-training-table]"))'),
+      true,
+      'training table survives a failed write',
+    );
+    assert.equal(await evaluate(send, 'Boolean(document.querySelector("[data-testid=app-error-boundary]"))'), false);
+    assert.equal(await evaluate(send, 'pokerCoachDebug.history().length'), committedBeforeRefusal);
+  } finally {
+    await evaluate(send, `IDBObjectStore.prototype.add = window.realHistoryAdd; true`);
+  }
+  await reloadAndWait(send, 'Boolean(document.querySelector("[data-testid=volume-first-home]"))', 'post-refusal home');
+  assert.equal(await evaluate(send, 'pokerCoachDebug.history().length'), committedBeforeRefusal);
+  console.log(
+    'Verified refused history write: training stays up, the unsaved decision is reported, history is intact.',
   );
-  assert.equal(await evaluate(send, 'Boolean(document.querySelector("[data-testid=app-error-boundary]"))'), false);
-  assert.equal(await evaluate(send, `localStorage.getItem('poker_training_history_v6')`), storedBeforeFull);
-  await evaluate(send, `localStorage.removeItem('zz_e2e_pad'); true`);
-  console.log('Verified full browser store: training stays up, the unsaved decision is reported, history is intact.');
 } finally {
   try {
     cdp?.socket.close();

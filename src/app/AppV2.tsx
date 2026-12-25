@@ -52,6 +52,7 @@ import {
 } from '../learning-engine/closedLoop';
 import {
   clearHistoryCoordinated,
+  historyBackend,
   loadHistory,
   persistHistoryItem,
   TrainingBackup,
@@ -103,9 +104,11 @@ export default function AppV2() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [tool, setTool] = useState<'range-grid' | 'live-log' | null>(null);
-  const [storage, setStorage] = useState<StorageStatus>({ usedChars: 0, lowHeadroom: false });
-  const refreshStorage = useCallback(() => setStorage(readStorageStatus()), []);
-  // Measuring headroom writes a probe, so do it on navigation rather than on every decision.
+  const [storage, setStorage] = useState<StorageStatus>({ lowHeadroom: false });
+  const refreshStorage = useCallback(() => {
+    void readStorageStatus(historyBackend()).then(setStorage);
+  }, []);
+  // Measuring headroom is not free, so do it on navigation rather than on every decision.
   useEffect(refreshStorage, [refreshStorage, page, sessionOpen, settingsOpen]);
 
   const trackHistory = useMemo(() => historyForTrainingTrack(history, track), [history, track]);

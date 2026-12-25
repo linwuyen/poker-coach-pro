@@ -169,11 +169,11 @@ export function SettingsDrawer({
             資料與備份
           </div>
           <p className="mt-2 text-xs leading-6 text-slate-500">
-            訓練紀錄只存在這台裝置的瀏覽器裡，空間有限。定期匯出備份，換裝置或清出空間後可以還原。
+            訓練紀錄只存在這台裝置的瀏覽器裡，清除瀏覽器資料就會消失。定期匯出備份，換裝置後也可以還原。
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-400">
             <Value label="訓練紀錄" value={`${history.length.toLocaleString('zh-TW')} 筆`} />
-            <Value label="已用儲存空間" value={formatStorageSize(storage.usedChars)} />
+            <Value label="已用儲存空間" value={formatStorageSize(storage.usedBytes)} />
           </div>
           {storage.lowHeadroom && (
             <p

@@ -1,5 +1,6 @@
 import type { Card, Feedback, HistoryItem, Rank, Scenario, ScenarioStep, Suit } from '../../types';
 import { pokerBenchVisibleBoard, type PokerBenchRow } from '../../solver-data/pokerbench';
+import { loadHistory } from '../../utils/history';
 
 export interface AnalysisContext {
   schemaVersion: 1;
@@ -178,8 +179,7 @@ export function buildPokerBenchAnalysisContext(row: PokerBenchRow, item: History
 
 function latestHistoryItem(): Record<string, unknown> | undefined {
   try {
-    const items = JSON.parse(localStorage.getItem('poker_training_history_v6') || '[]');
-    return Array.isArray(items) ? items.at(-1) : undefined;
+    return loadHistory().at(-1) as Record<string, unknown> | undefined;
   } catch {
     return undefined;
   }

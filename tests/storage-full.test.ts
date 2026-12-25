@@ -13,7 +13,8 @@ import {
   APPROX_CHARS_PER_DECISION,
   isQuotaError,
   LOW_HEADROOM_DECISIONS,
-  readStorageStatus,
+  readLocalStorageStatus,
+  readOriginStorageStatus,
   STORAGE_PROBE_KEY,
   StorageFailure,
   subscribeStorageFailure,
@@ -191,20 +192,40 @@ test('clearing history frees the space of current and legacy copies', async () =
   });
 });
 
-test('headroom is measured against the real quota and leaves no probe behind', () => {
+test('localStorage headroom is measured against the real quota and leaves no probe behind', () => {
   const needed = APPROX_CHARS_PER_DECISION * LOW_HEADROOM_DECISIONS + STORAGE_PROBE_KEY.length;
 
   const roomy = new QuotaStorage(needed + 1_000);
   roomy.setItem('other', 'x'.repeat(995));
-  assert.deepEqual(readStorageStatus(roomy), { usedChars: 1_000, lowHeadroom: false });
+  assert.deepEqual(readLocalStorageStatus(roomy), { usedBytes: 2_000, lowHeadroom: false });
   assert.equal(roomy.getItem(STORAGE_PROBE_KEY), null);
 
   const tight = new QuotaStorage(needed + 1_000);
   tight.setItem('other', 'x'.repeat(996));
-  assert.deepEqual(readStorageStatus(tight), { usedChars: 1_001, lowHeadroom: true });
+  assert.deepEqual(readLocalStorageStatus(tight), { usedBytes: 2_002, lowHeadroom: true });
   assert.equal(tight.getItem(STORAGE_PROBE_KEY), null);
 
-  assert.deepEqual(readStorageStatus(undefined), { usedChars: 0, lowHeadroom: false });
+  assert.deepEqual(readLocalStorageStatus(undefined), { usedBytes: 0, lowHeadroom: false });
+});
+
+test('origin headroom follows the browser estimate and never guesses without one', async () => {
+  const needed = APPROX_CHARS_PER_DECISION * LOW_HEADROOM_DECISIONS * 2;
+  assert.deepEqual(await readOriginStorageStatus(async () => ({ usage: 1_000, quota: 1_000 + needed })), {
+    usedBytes: 1_000,
+    lowHeadroom: false,
+  });
+  assert.deepEqual(await readOriginStorageStatus(async () => ({ usage: 1_001, quota: 1_000 + needed })), {
+    usedBytes: 1_001,
+    lowHeadroom: true,
+  });
+  assert.deepEqual(await readOriginStorageStatus(async () => ({})), { usedBytes: undefined, lowHeadroom: false });
+  assert.deepEqual(await readOriginStorageStatus(undefined), { lowHeadroom: false });
+  assert.deepEqual(
+    await readOriginStorageStatus(async () => {
+      throw new Error('blocked');
+    }),
+    { lowHeadroom: false },
+  );
 });
 
 test('backup files are validated before anything is written', () => {
