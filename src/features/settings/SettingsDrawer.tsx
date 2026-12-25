@@ -18,8 +18,12 @@ interface SettingsDrawerProps {
   storage: StorageStatus;
   onClose: () => void;
   onEditProfile: () => void;
-  /** Rejects when the backup could not be written; nothing is replaced in that case. */
-  onRestore: (backup: TrainingBackup) => Promise<void>;
+  /**
+   * Rejects when the history could not be written; nothing is replaced in that case.
+   * Resolves with complete=false when history was restored but starred ids or
+   * preferences could not be saved.
+   */
+  onRestore: (backup: TrainingBackup) => Promise<{ complete: boolean }>;
   onClearHistory: () => Promise<void>;
 }
 
@@ -65,8 +69,12 @@ export function SettingsDrawer({
     setConfirmingClear(false);
     try {
       const backup = parseTrainingBackup(await file.text());
-      await onRestore(backup);
-      setDataStatus(`已還原備份：${backup.history.length} 筆訓練紀錄。`);
+      const { complete } = await onRestore(backup);
+      setDataStatus(
+        complete
+          ? `已還原備份：${backup.history.length} 筆訓練紀錄。`
+          : `已還原 ${backup.history.length} 筆訓練紀錄，但偏好設定或標記清單沒有存下來。`,
+      );
     } catch (reason) {
       setDataStatus(failureMessage(reason, '匯入失敗。'));
     }
@@ -110,8 +118,8 @@ export function SettingsDrawer({
     setStatus('');
     try {
       const backup = await pullCloudBackup({ ...sync, endpoint }, passphrase, token || undefined);
-      await onRestore(backup);
-      setStatus('雲端備份已解密並恢復。');
+      const { complete } = await onRestore(backup);
+      setStatus(complete ? '雲端備份已解密並恢復。' : '雲端備份的訓練紀錄已恢復，但偏好設定或標記清單沒有存下來。');
     } catch (reason) {
       setStatus(failureMessage(reason, '下載失敗。'));
     } finally {

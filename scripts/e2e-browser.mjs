@@ -477,6 +477,7 @@ async function assertHonestCorpusDiagnostic(send) {
   await navigateRoute(send, '#solver-corpus', 'PokerBench Solver Curriculum');
   await waitFor(send, `Boolean(document.querySelector('section.pc-enter'))`, 'solver corpus question');
   for (let attempt = 0; attempt < 12; attempt += 1) {
+    const committedBefore = await evaluate(send, `pokerCoachDebug.history().length`);
     await evaluate(
       send,
       '(' +
@@ -498,6 +499,8 @@ async function assertHonestCorpusDiagnostic(send) {
       `document.querySelector('section.pc-enter')?.textContent.includes('你的答案')`,
       'solver label feedback',
     );
+    // Feedback renders before the attempt is committed; read the record only once it is stored.
+    await waitFor(send, `pokerCoachDebug.history().length > ${committedBefore}`, 'solver label attempt persistence');
     const item = await evaluate(send, `pokerCoachDebug.history().at(-1)`);
     if (item?.feedbackQuality === 'label-mismatch') {
       const text = await evaluate(send, `document.querySelector('section.pc-enter')?.textContent || ''`);

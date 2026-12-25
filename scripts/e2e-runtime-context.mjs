@@ -28,11 +28,18 @@ let preview, chrome, cdp;
 async function reloadAndWait(send, expression, description) {
   await evaluate(send, 'window.runtimeReloadPending = true; true');
   await send('Page.reload');
-  await waitFor(
-    send,
-    `window.runtimeReloadPending !== true && document.readyState === 'complete' && (${expression})`,
-    description,
-  );
+  const ready = `window.runtimeReloadPending !== true && document.readyState === 'complete' && (${expression})`;
+  for (let attempt = 0; attempt < 140; attempt += 1) {
+    try {
+      if (await evaluate(send, ready)) return;
+    } catch (error) {
+      // Chrome rejects an evaluation that is in flight when the reload commits.
+      // The next poll reaches the new document.
+      if (!/navigated or closed|context was destroyed|Cannot find context/i.test(error.message)) throw error;
+    }
+    await sleep(125);
+  }
+  throw new Error(`Timed out waiting for ${description}`);
 }
 try {
   preview = spawn(

@@ -72,7 +72,13 @@ import {
 import { buildGeneratedVariantPool } from '../learning-engine/variantGenerator';
 import { coreScenarios } from '../teaching/scenarioCatalog';
 import { LiveHandLogger } from '../features/training/LiveHandLogger';
-import { LOW_HEADROOM_DECISIONS, readStorageStatus, reportStorageFailure, StorageStatus } from '../utils/storageHealth';
+import {
+  LOW_HEADROOM_DECISIONS,
+  readStorageStatus,
+  reportStorageFailure,
+  StorageStatus,
+  subscribeStorageFailure,
+} from '../utils/storageHealth';
 
 const RangeReview = lazy(() =>
   import('../features/range/RangeReadingTrainer').then(module => ({ default: module.RangeReadingTrainer })),
@@ -187,7 +193,7 @@ export default function AppV2() {
     setLesson(null);
     setOnboardingOpen(false);
   };
-  const restoreBackup = async (backup: TrainingBackup): Promise<void> => {
+  const restoreBackup = async (backup: TrainingBackup): Promise<{ complete: boolean }> => {
     setDrillReview(null);
     setLesson(null);
     setSessionOpen(false);
@@ -200,15 +206,26 @@ export default function AppV2() {
     } finally {
       refreshStorage();
     }
+    // History is restored. Starred ids and preferences are written separately and can
+    // still fail; the caller must not claim a complete restore when they do.
+    let complete = true;
+    const stopWatching = subscribeStorageFailure(() => {
+      complete = false;
+    });
     try {
-      localStorage.setItem('poker_starred_ids', JSON.stringify(backup.starredIds || []));
-    } catch (error) {
-      reportStorageFailure(error);
+      try {
+        localStorage.setItem('poker_starred_ids', JSON.stringify(backup.starredIds || []));
+      } catch (error) {
+        reportStorageFailure(error);
+      }
+      if (backup.playerProfile) {
+        setProfile(savePlayerProfile(backup.playerProfile));
+        setTrack(saveTrainingTrack(loadTrainingTrack(backup.playerProfile)));
+      }
+    } finally {
+      stopWatching();
     }
-    if (backup.playerProfile) {
-      setProfile(savePlayerProfile(backup.playerProfile));
-      setTrack(saveTrainingTrack(loadTrainingTrack(backup.playerProfile)));
-    }
+    return { complete };
   };
   const clearTrainingHistory = async (): Promise<void> => {
     setDrillReview(null);
