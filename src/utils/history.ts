@@ -1,6 +1,9 @@
 import { ConfidenceLevel, HistoryItem, PlayerProfile } from '../types';
 import { getHistoryMasteryKey, isHistoryCorrect } from '../learning-engine';
 import { historySkillIds } from '../learning-engine/skillGraph';
+import { loadPlayerProfile } from '../domain/playerProfile';
+import { RELIABILITY_STORAGE_KEY } from '../observability/reliability';
+import { isQuotaError, reportStorageFailure } from './storageHealth';
 
 export const HISTORY_KEY = 'poker_training_history_v6';
 const HISTORY_WRITE_LOCK = `${HISTORY_KEY}:exclusive-write`;
@@ -40,8 +43,32 @@ function historyLocks(): HistoryLockManager | undefined {
   return (navigator as Navigator & { locks?: HistoryLockManager }).locks;
 }
 
+/**
+ * The only place history reaches the browser store. A failed write leaves the previous
+ * history intact, is reported to the learner through storageHealth, and is rethrown so
+ * callers can roll back what they showed.
+ */
 function writeHistoryRaw(items: HistoryItem[]): void {
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(items.map(normalize)));
+  const serialized = JSON.stringify(items.map(normalize));
+  try {
+    localStorage.setItem(HISTORY_KEY, serialized);
+  } catch (error) {
+    if (isQuotaError(error)) {
+      // Diagnostics are replaceable; a learner's decision is not. Give up the log first,
+      // then pre-migration copies, which the current key already supersedes.
+      try {
+        localStorage.removeItem(RELIABILITY_STORAGE_KEY);
+        if (localStorage.getItem(HISTORY_KEY) !== null)
+          LEGACY_HISTORY_KEYS.forEach(key => localStorage.removeItem(key));
+        localStorage.setItem(HISTORY_KEY, serialized);
+        return;
+      } catch {
+        /* Still full: report the original failure below. */
+      }
+    }
+    reportStorageFailure(error);
+    throw error;
+  }
 }
 
 export function loadHistory(): HistoryItem[] {
@@ -52,7 +79,11 @@ export function loadHistory(): HistoryItem[] {
       const legacy = localStorage.getItem(key);
       if (!legacy) continue;
       const migrated = (JSON.parse(legacy) as HistoryItem[]).map(normalize);
-      writeHistoryRaw(migrated);
+      try {
+        writeHistoryRaw(migrated);
+      } catch {
+        /* Keep showing the legacy records; migration is retried on the next load. */
+      }
       return migrated;
     }
     return [];
@@ -79,12 +110,20 @@ export function mergeHistorySnapshots(latest: HistoryItem[], incoming: HistoryIt
 export function saveHistory(items: HistoryItem[]): void {
   const locks = historyLocks();
   if (!locks?.request) {
-    writeHistoryRaw(items);
+    try {
+      writeHistoryRaw(items);
+    } catch {
+      /* Already reported to the learner by writeHistoryRaw. */
+    }
     return;
   }
-  void locks.request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, () => {
-    writeHistoryRaw(mergeHistorySnapshots(loadHistory(), items));
-  });
+  void locks
+    .request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, () => {
+      writeHistoryRaw(mergeHistorySnapshots(loadHistory(), items));
+    })
+    .catch(() => {
+      /* Already reported to the learner by writeHistoryRaw. */
+    });
 }
 
 function mutateHistory(mutator: (latest: HistoryItem[]) => HistoryItem[]): HistoryItem[] {
@@ -129,6 +168,17 @@ export async function persistHistoryItem(item: HistoryItem): Promise<HistoryItem
 /** Append a drill's records atomically without replaying its stale history snapshot. */
 export async function persistHistoryItems(items: HistoryItem[]): Promise<HistoryItem[]> {
   return updateHistoryCoordinated(latest => mergeHistorySnapshots(latest, items));
+}
+
+/** Clear every stored attempt on the same lock as training and Hidden Exam writes. */
+export async function clearHistoryCoordinated(): Promise<HistoryItem[]> {
+  const clear = (): HistoryItem[] => {
+    clearHistory();
+    return [];
+  };
+  const locks = historyLocks();
+  if (!locks?.request) return clear();
+  return locks.request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, clear);
 }
 
 export function clearHistory(): void {
@@ -201,21 +251,41 @@ export function exportTrainingData(history: HistoryItem[], starredIds: string[],
   link.click();
   URL.revokeObjectURL(url);
 }
-export async function importTrainingData(
-  file: File,
-): Promise<{ history: HistoryItem[]; starredIds: string[]; playerProfile?: PlayerProfile }> {
-  const parsed = JSON.parse(await file.text()) as {
-    version?: number;
+/** Export whatever is stored right now. Used by recovery screens that hold no React state. */
+export function exportStoredTrainingData(): void {
+  let starredIds: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem('poker_starred_ids') || '[]');
+    if (Array.isArray(parsed)) starredIds = parsed.filter((id): id is string => typeof id === 'string');
+  } catch {
+    /* Starred ids are optional in a backup. */
+  }
+  exportTrainingData(loadHistory(), starredIds, loadPlayerProfile());
+}
+/** Validate and normalize a backup file's text without touching browser storage. */
+export function parseTrainingBackup(text: string): TrainingBackup {
+  const parsed = JSON.parse(text) as {
+    exportedAt?: unknown;
     history?: HistoryItem[];
     starredIds?: unknown[];
     playerProfile?: PlayerProfile;
-  };
+  } | null;
   if (!parsed || !Array.isArray(parsed.history)) throw new Error('Invalid Poker Coach backup file.');
-  const history = parsed.history.map(normalize);
-  const starredIds = Array.isArray(parsed.starredIds)
-    ? parsed.starredIds.filter((id: unknown): id is string => typeof id === 'string')
-    : [];
+  return {
+    version: 6,
+    exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : new Date().toISOString(),
+    history: parsed.history.map(normalize),
+    starredIds: Array.isArray(parsed.starredIds)
+      ? parsed.starredIds.filter((id: unknown): id is string => typeof id === 'string')
+      : [],
+    playerProfile: parsed.playerProfile,
+  };
+}
+export async function importTrainingData(
+  file: File,
+): Promise<{ history: HistoryItem[]; starredIds: string[]; playerProfile?: PlayerProfile }> {
+  const { history, starredIds, playerProfile } = parseTrainingBackup(await file.text());
   await updateHistoryCoordinated(() => history);
   localStorage.setItem('poker_starred_ids', JSON.stringify(starredIds));
-  return { history, starredIds, playerProfile: parsed.playerProfile };
+  return { history, starredIds, playerProfile };
 }

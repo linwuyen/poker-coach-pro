@@ -274,6 +274,7 @@ PokerBench 每個決策只顯示當前街可見的公共牌：Flop 3 張、Turn 
 - History：schema v6
 - 題庫數量：見「題庫數量」表（由 `npm run readme:stats` 產生，`npm run check` 會驗證是否同步）
 - Bundle budget：每個 JS chunk < 500 KiB
+- 儲存：訓練紀錄存在瀏覽器 localStorage，約可容納 5,000 筆決策（同網域的其他頁面共用額度）。空間快滿時首頁會提醒；寫入失敗會明確提示，既有紀錄不受影響；「設定 → 資料與備份」可匯出、匯入與清除。
 
 ## Local development
 

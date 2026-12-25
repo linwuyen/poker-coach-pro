@@ -298,6 +298,41 @@ try {
   console.log(
     'Verified Cash and MTT due drill queues: original Range/Counterfactual replay, review-only evidence, rescheduling and reload.',
   );
+
+  // A full browser store must never blank the training screen or drop a decision silently.
+  const padded = await evaluate(
+    send,
+    `(() => { let pad = 0; for (let step = 8388608; step >= 1; step = Math.floor(step / 2)) { try { localStorage.setItem('zz_e2e_pad', 'x'.repeat(pad + step)); pad += step; } catch {} } return pad; })()`,
+  );
+  assert.ok(padded > 0, 'storage padding');
+  const storedBeforeFull = await evaluate(send, `localStorage.getItem('poker_training_history_v6')`);
+  await reloadAndWait(send, 'Boolean(document.querySelector("[data-testid=volume-first-home]"))', 'full-store home');
+  await waitFor(send, 'Boolean(document.querySelector("[data-testid=storage-low-warning]"))', 'low storage warning');
+  await evaluate(
+    send,
+    `Array.from(document.querySelectorAll('button')).find(button=>button.textContent?.trim().startsWith('訓練'))?.click(); true`,
+  );
+  await waitFor(send, 'Boolean(document.querySelector("[data-testid=start-volume-session]"))', 'full-store train page');
+  await evaluate(send, `document.querySelector('[data-testid="start-volume-session"]').click(); true`);
+  await waitFor(
+    send,
+    `Boolean(document.querySelector('[data-testid="decision-action"]:not(:disabled), [data-testid="solver-action"]:not(:disabled)'))`,
+    'decision with a full store',
+  );
+  await evaluate(
+    send,
+    `document.querySelector('[data-testid="decision-action"]:not(:disabled), [data-testid="solver-action"]:not(:disabled)').click(); true`,
+  );
+  await waitFor(send, 'Boolean(document.querySelector("[data-testid=storage-alert]"))', 'unsaved decision alert');
+  assert.equal(
+    await evaluate(send, 'Boolean(document.querySelector("[data-testid=infinite-training-table]"))'),
+    true,
+    'training table survives a full store',
+  );
+  assert.equal(await evaluate(send, 'Boolean(document.querySelector("[data-testid=app-error-boundary]"))'), false);
+  assert.equal(await evaluate(send, `localStorage.getItem('poker_training_history_v6')`), storedBeforeFull);
+  await evaluate(send, `localStorage.removeItem('zz_e2e_pad'); true`);
+  console.log('Verified full browser store: training stays up, the unsaved decision is reported, history is intact.');
 } finally {
   try {
     cdp?.socket.close();

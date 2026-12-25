@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Cloud, Download, Loader2, Save, Settings2, Upload, X } from 'lucide-react';
+import { ChangeEvent, useState } from 'react';
+import { Cloud, Database, Download, Loader2, Save, Settings2, Trash2, Upload, X } from 'lucide-react';
 import { HistoryItem, PlayerProfile } from '../../types';
-import { makeTrainingBackup, TrainingBackup } from '../../utils/history';
+import { exportTrainingData, makeTrainingBackup, parseTrainingBackup, TrainingBackup } from '../../utils/history';
+import { formatStorageSize, isQuotaError, LOW_HEADROOM_DECISIONS, StorageStatus } from '../../utils/storageHealth';
 import {
   loadCloudSyncSettings,
   pullCloudBackup,
@@ -14,9 +15,18 @@ interface SettingsDrawerProps {
   profile: PlayerProfile;
   history: HistoryItem[];
   starredIds: string[];
+  storage: StorageStatus;
   onClose: () => void;
   onEditProfile: () => void;
-  onRestore: (backup: TrainingBackup) => void;
+  /** Rejects when the backup could not be written; nothing is replaced in that case. */
+  onRestore: (backup: TrainingBackup) => Promise<void>;
+  onClearHistory: () => Promise<void>;
+}
+
+function failureMessage(reason: unknown, fallback: string): string {
+  if (isQuotaError(reason)) return '瀏覽器儲存空間不足，資料沒有寫入。';
+  if (reason instanceof SyntaxError) return '這不是有效的備份檔。';
+  return reason instanceof Error && reason.message ? reason.message : fallback;
 }
 
 export function SettingsDrawer({
@@ -24,9 +34,11 @@ export function SettingsDrawer({
   profile,
   history,
   starredIds,
+  storage,
   onClose,
   onEditProfile,
   onRestore,
+  onClearHistory,
 }: SettingsDrawerProps) {
   const [sync, setSync] = useState(loadCloudSyncSettings);
   const [endpoint, setEndpoint] = useState(sync.endpoint);
@@ -34,7 +46,40 @@ export function SettingsDrawer({
   const [token, setToken] = useState('');
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(false);
+  const [dataStatus, setDataStatus] = useState('');
+  const [confirmingClear, setConfirmingClear] = useState(false);
   if (!open) return null;
+
+  const exportBackup = () => {
+    try {
+      exportTrainingData(history, starredIds, profile);
+      setDataStatus('備份檔已下載。');
+    } catch (reason) {
+      setDataStatus(failureMessage(reason, '匯出失敗。'));
+    }
+  };
+  const importBackup = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setConfirmingClear(false);
+    try {
+      const backup = parseTrainingBackup(await file.text());
+      await onRestore(backup);
+      setDataStatus(`已還原備份：${backup.history.length} 筆訓練紀錄。`);
+    } catch (reason) {
+      setDataStatus(failureMessage(reason, '匯入失敗。'));
+    }
+  };
+  const clearHistory = async () => {
+    setConfirmingClear(false);
+    try {
+      await onClearHistory();
+      setDataStatus('訓練紀錄已清除。');
+    } catch (reason) {
+      setDataStatus(failureMessage(reason, '清除失敗。'));
+    }
+  };
 
   const saveEndpoint = () => {
     const next = { ...sync, endpoint, enabled: Boolean(endpoint) };
@@ -65,10 +110,10 @@ export function SettingsDrawer({
     setStatus('');
     try {
       const backup = await pullCloudBackup({ ...sync, endpoint }, passphrase, token || undefined);
-      onRestore(backup);
+      await onRestore(backup);
       setStatus('雲端備份已解密並恢復。');
     } catch (reason) {
-      setStatus(reason instanceof Error ? reason.message : '下載失敗。');
+      setStatus(failureMessage(reason, '下載失敗。'));
     } finally {
       setLoading(false);
     }
@@ -113,6 +158,98 @@ export function SettingsDrawer({
           >
             修改偏好
           </button>
+        </section>
+
+        <section
+          className="mt-5 rounded-2xl border border-slate-800 bg-slate-900/55 p-5"
+          data-testid="settings-data-backup"
+        >
+          <div className="flex items-center gap-2 font-semibold">
+            <Database className="h-4 w-4 text-emerald-400" />
+            資料與備份
+          </div>
+          <p className="mt-2 text-xs leading-6 text-slate-500">
+            訓練紀錄只存在這台裝置的瀏覽器裡，空間有限。定期匯出備份，換裝置或清出空間後可以還原。
+          </p>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-400">
+            <Value label="訓練紀錄" value={`${history.length.toLocaleString('zh-TW')} 筆`} />
+            <Value label="已用儲存空間" value={formatStorageSize(storage.usedChars)} />
+          </div>
+          {storage.lowHeadroom && (
+            <p
+              className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-5 text-amber-100"
+              data-testid="settings-storage-low"
+            >
+              剩餘空間不到約 {LOW_HEADROOM_DECISIONS} 手。存滿後新的作答不會被記錄。
+            </p>
+          )}
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              data-testid="settings-export-backup"
+              onClick={exportBackup}
+              className="flex items-center justify-center gap-2 rounded-xl border border-emerald-500/30 px-3 py-3 text-sm font-semibold text-emerald-300"
+            >
+              <Download className="h-4 w-4" />
+              匯出備份
+            </button>
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-700 px-3 py-3 text-sm text-slate-300 focus-within:ring-2 focus-within:ring-emerald-500/50">
+              <Upload className="h-4 w-4" />
+              匯入備份
+              <input
+                type="file"
+                accept="application/json,.json"
+                data-testid="settings-import-backup"
+                onChange={importBackup}
+                className="sr-only"
+              />
+            </label>
+          </div>
+          <p className="mt-2 text-[11px] leading-5 text-slate-600">匯入會以備份檔取代目前的訓練紀錄。</p>
+          {confirmingClear ? (
+            <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4">
+              <p className="text-xs leading-6 text-rose-100">
+                會刪除全部 {history.length.toLocaleString('zh-TW')}{' '}
+                筆作答、複習排程與考試曝光紀錄，無法復原。請確認已經匯出備份。
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  data-testid="settings-clear-history-confirm"
+                  onClick={clearHistory}
+                  className="rounded-lg bg-rose-500 px-3 py-2.5 text-xs font-semibold text-rose-950"
+                >
+                  確定清除
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmingClear(false)}
+                  className="rounded-lg border border-slate-700 px-3 py-2.5 text-xs text-slate-300"
+                >
+                  取消
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              data-testid="settings-clear-history"
+              disabled={!history.length}
+              onClick={() => setConfirmingClear(true)}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 px-3 py-2.5 text-xs text-slate-400 disabled:opacity-40"
+            >
+              <Trash2 className="h-4 w-4" />
+              清除訓練紀錄
+            </button>
+          )}
+          {dataStatus && (
+            <div
+              role="status"
+              className="mt-3 rounded-lg border border-slate-800 bg-slate-950/50 p-3 text-xs leading-relaxed text-slate-300"
+            >
+              {dataStatus}
+            </div>
+          )}
         </section>
 
         <details className="mt-5 rounded-2xl border border-slate-800 bg-slate-900/40 p-5">

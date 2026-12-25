@@ -1,6 +1,8 @@
 import { ReactNode, StrictMode, Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import AppV2 from './app/AppV2';
+import { ErrorBoundary } from './app/ErrorBoundary';
+import { StorageAlert } from './app/StorageAlert';
 import { AnalysisContextBanner } from './features/analysis/AnalysisContextBanner';
 import { analysisRouteFromHash, readAnalysisContextFromHash } from './features/analysis/analysisContext';
 import './index.css';
@@ -176,15 +178,18 @@ function RootRouter() {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <Suspense
-      fallback={
-        <div data-testid="route-loading" className="grid min-h-screen place-items-center bg-slate-950 text-slate-400">
-          載入「想高龍了 德撲訓練機」…
-        </div>
-      }
-    >
-      <RootRouter />
-    </Suspense>
+    <ErrorBoundary>
+      <StorageAlert />
+      <Suspense
+        fallback={
+          <div data-testid="route-loading" className="grid min-h-screen place-items-center bg-slate-950 text-slate-400">
+            載入「想高龍了 德撲訓練機」…
+          </div>
+        }
+      >
+        <RootRouter />
+      </Suspense>
+    </ErrorBoundary>
   </StrictMode>,
 );
 

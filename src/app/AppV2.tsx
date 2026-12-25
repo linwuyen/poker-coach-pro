@@ -1,4 +1,4 @@
-import { lazy, ReactNode, Suspense, useMemo, useState } from 'react';
+import { lazy, ReactNode, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   BookOpen,
@@ -51,6 +51,7 @@ import {
   VerifiedEvNorthStar,
 } from '../learning-engine/closedLoop';
 import {
+  clearHistoryCoordinated,
   loadHistory,
   persistHistoryItem,
   TrainingBackup,
@@ -70,6 +71,7 @@ import {
 import { buildGeneratedVariantPool } from '../learning-engine/variantGenerator';
 import { coreScenarios } from '../teaching/scenarioCatalog';
 import { LiveHandLogger } from '../features/training/LiveHandLogger';
+import { LOW_HEADROOM_DECISIONS, readStorageStatus, reportStorageFailure, StorageStatus } from '../utils/storageHealth';
 
 const RangeReview = lazy(() =>
   import('../features/range/RangeReadingTrainer').then(module => ({ default: module.RangeReadingTrainer })),
@@ -101,6 +103,10 @@ export default function AppV2() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [tool, setTool] = useState<'range-grid' | 'live-log' | null>(null);
+  const [storage, setStorage] = useState<StorageStatus>({ usedChars: 0, lowHeadroom: false });
+  const refreshStorage = useCallback(() => setStorage(readStorageStatus()), []);
+  // Measuring headroom writes a probe, so do it on navigation rather than on every decision.
+  useEffect(refreshStorage, [refreshStorage, page, sessionOpen, settingsOpen]);
 
   const trackHistory = useMemo(() => historyForTrainingTrack(history, track), [history, track]);
   const coverageCatalog = useMemo(
@@ -178,23 +184,64 @@ export default function AppV2() {
     setLesson(null);
     setOnboardingOpen(false);
   };
-  const restoreBackup = (backup: TrainingBackup) => {
+  const restoreBackup = async (backup: TrainingBackup): Promise<void> => {
     setDrillReview(null);
     setLesson(null);
     setSessionOpen(false);
-    setHistory(backup.history);
-    void updateHistoryCoordinated(() => backup.history)
-      .then(committed => setHistory(committed))
-      .catch(() => setHistory(loadHistory()));
-    localStorage.setItem('poker_starred_ids', JSON.stringify(backup.starredIds || []));
+    try {
+      setHistory(await updateHistoryCoordinated(() => backup.history));
+    } catch (error) {
+      // Nothing was replaced: keep showing what is actually stored and let the caller say so.
+      setHistory(loadHistory());
+      throw error;
+    } finally {
+      refreshStorage();
+    }
+    try {
+      localStorage.setItem('poker_starred_ids', JSON.stringify(backup.starredIds || []));
+    } catch (error) {
+      reportStorageFailure(error);
+    }
     if (backup.playerProfile) {
       setProfile(savePlayerProfile(backup.playerProfile));
       setTrack(saveTrainingTrack(loadTrainingTrack(backup.playerProfile)));
     }
   };
+  const clearTrainingHistory = async (): Promise<void> => {
+    setDrillReview(null);
+    setLesson(null);
+    setSessionOpen(false);
+    setTool(null);
+    try {
+      setHistory(await clearHistoryCoordinated());
+    } finally {
+      refreshStorage();
+    }
+  };
 
   return (
     <AppShell page={page} onPageChange={changePage} onOpenSettings={() => setSettingsOpen(true)}>
+      {storage.lowHeadroom && (
+        <section
+          role="status"
+          data-testid="storage-low-warning"
+          className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4"
+        >
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-amber-200">瀏覽器儲存空間快滿了</div>
+            <p className="mt-1 text-xs leading-5 text-amber-100/70">
+              剩餘空間不到約 {LOW_HEADROOM_DECISIONS} 手。存滿後新的作答不會被記錄，請先匯出備份，再到設定清出空間。
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="shrink-0 rounded-xl border border-amber-400/40 px-4 py-2 text-sm text-amber-100"
+          >
+            資料與備份
+          </button>
+        </section>
+      )}
       <section
         className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4"
         aria-label="訓練賽制"
@@ -360,6 +407,8 @@ export default function AppV2() {
         profile={profile}
         history={history}
         starredIds={starredIds}
+        storage={storage}
+        onClearHistory={clearTrainingHistory}
         onClose={() => setSettingsOpen(false)}
         onEditProfile={() => {
           setSettingsOpen(false);
