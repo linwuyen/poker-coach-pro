@@ -45,6 +45,11 @@ export interface ReliabilityStorage {
   setItem(key: string, value: string): void;
 }
 export const RELIABILITY_STORAGE_KEY = 'poker_reliability_events_v1';
+/**
+ * The log shares the browser's small storage quota with the learner's history.
+ * 500 events is roughly 300 hands of diagnostics and about 80,000 characters.
+ */
+export const DEFAULT_MAX_RELIABILITY_EVENTS = 500;
 const OPERATIONS: ReliabilityOperation[] = [
   'generator-pool',
   'candidate-select',
@@ -103,13 +108,18 @@ export function loadReliabilityEvents(storage: ReliabilityStorage): ReliabilityE
 export function appendReliabilityEvent(
   storage: ReliabilityStorage,
   event: ReliabilityEvent,
-  maxEvents = 5000,
+  maxEvents = DEFAULT_MAX_RELIABILITY_EVENTS,
 ): ReliabilityEvent[] {
   if (!Number.isInteger(maxEvents) || maxEvents < 100) throw new Error('maxEvents must be >=100.');
   const next = [...loadReliabilityEvents(storage), sanitizeReliabilityEvent(event)]
     .sort((a, b) => a.timestamp - b.timestamp)
     .slice(-maxEvents);
-  storage.setItem(RELIABILITY_STORAGE_KEY, JSON.stringify(next));
+  try {
+    storage.setItem(RELIABILITY_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Diagnostics are written from render effects. A full or unavailable store must stop
+    // collecting them, never interrupt training.
+  }
   return next;
 }
 

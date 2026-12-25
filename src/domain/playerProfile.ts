@@ -1,5 +1,6 @@
 import { PlayerProfile, Scenario, StackBand } from '../types';
 import { getTrainingScenarios } from '../learning-engine/benchmark';
+import { reportStorageFailure } from '../utils/storageHealth';
 
 export const PLAYER_PROFILE_KEY = 'poker_player_profile_v1';
 
@@ -40,7 +41,12 @@ export function loadPlayerProfile(): PlayerProfile {
 
 export function savePlayerProfile(profile: PlayerProfile): PlayerProfile {
   const normalized = { ...profile, schemaVersion: 1 as const, updatedAt: Date.now() };
-  localStorage.setItem(PLAYER_PROFILE_KEY, JSON.stringify(normalized));
+  try {
+    localStorage.setItem(PLAYER_PROFILE_KEY, JSON.stringify(normalized));
+  } catch (error) {
+    // Keep the in-memory preferences for this visit and tell the learner they were not saved.
+    reportStorageFailure(error);
+  }
   return normalized;
 }
 

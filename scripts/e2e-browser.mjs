@@ -207,10 +207,7 @@ async function completeExam(send, format, beforeHistory) {
     `Boolean(document.querySelector('[data-testid="exam-report"]'))`,
     format + ' completed exam report',
   );
-  const records = await evaluate(
-    send,
-    `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').slice(${beforeHistory})`,
-  );
+  const records = await evaluate(send, `pokerCoachDebug.history().slice(${beforeHistory})`);
   if (!records.length || records.some(item => !item.examMode || !item.examCompletedAt || item.gameFormat !== format))
     throw new Error(format + ' Hidden Exam persisted mixed formats or incomplete evidence: ' + JSON.stringify(records));
   console.log('Verified ' + format + ' Hidden Exam: ' + records.length + ' completed records, one format.');
@@ -293,7 +290,7 @@ async function verifyCourseLessons(send, format, ids) {
   for (const id of ids) {
     await navigateRoute(send, '', 'Closed-loop Infinite Trainer');
     await waitFor(send, `Boolean(document.querySelector('[data-testid="curriculum-panel"]'))`, 'curriculum panel');
-    const before = await evaluate(send, `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').length`);
+    const before = await evaluate(send, `pokerCoachDebug.history().length`);
     await evaluate(send, `document.querySelector('[data-testid="course-${id}"]').click();true`);
     const path = paths[id] || [{}];
     for (const [index, expected] of path.entries()) {
@@ -325,10 +322,10 @@ async function verifyCourseLessons(send, format, ids) {
       );
       await waitFor(
         send,
-        `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').length===${before + index + 1}`,
+        `pokerCoachDebug.history().length===${before + index + 1}`,
         description + ' persisted exactly once',
       );
-      const item = await evaluate(send, `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').at(-1)`);
+      const item = await evaluate(send, `pokerCoachDebug.history().at(-1)`);
       if (item.scenarioId !== id || item.gameFormat !== format || item.stepId !== (index ? 'followup' : 'decision'))
         throw new Error(description + ' wrong history identity: ' + JSON.stringify(item));
       if (expected.action && (item.selectedAction !== expected.action || !item.correct))
@@ -368,7 +365,7 @@ async function verifyRestrictedTournamentExam(send) {
   const progress = await readExamProgress(send);
   if (progress?.total !== 25)
     throw new Error('Restricted 6max/40-100BB MTT exam did not fill25 questions: ' + JSON.stringify(progress));
-  const before = await evaluate(send, `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').length`);
+  const before = await evaluate(send, `pokerCoachDebug.history().length`);
   await completeExam(send, 'MTT', before);
   await evaluate(
     send,
@@ -445,13 +442,13 @@ async function verifyNumericInputSafety(send) {
   console.log('Verified invalid ICM roster/Infinity rejection, stable player indices and valid-input recovery.');
 }
 async function verifySecondTournamentExam(send) {
-  const before = await evaluate(send, `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').length`);
+  const before = await evaluate(send, `pokerCoachDebug.history().length`);
   await navigateRoute(send, '#exam-mode', 'Hidden Exam');
   await waitFor(send, `Boolean(document.querySelector('[data-testid="exam-action"]'))`, 'second MTT exam');
   await completeExam(send, 'MTT', before);
   const sessions = await evaluate(
     send,
-    `(()=>{const all=JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').filter(i=>i.gameFormat==='MTT'&&i.examCompletedAt);return Object.values(Object.groupBy(all,i=>i.examSessionId));})()`,
+    `(()=>{const all=pokerCoachDebug.history().filter(i=>i.gameFormat==='MTT'&&i.examCompletedAt);return Object.values(Object.groupBy(all,i=>i.examSessionId));})()`,
   );
   if (sessions.length < 2 || sessions.slice(-2).some(g => g.length !== 25))
     throw new Error('MTT did not retain two complete25-question exams');
@@ -468,7 +465,7 @@ async function verifySecondTournamentExam(send) {
   }
   const heldoutFamilies = await evaluate(
     send,
-    `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').filter(i=>i.examCompletedAt&&i.decisionFamilyId?.startsWith('heldout-turn-')).map(i=>i.decisionFamilyId)`,
+    `pokerCoachDebug.history().filter(i=>i.examCompletedAt&&i.decisionFamilyId?.startsWith('heldout-turn-')).map(i=>i.decisionFamilyId)`,
   );
   if (new Set(heldoutFamilies).size !== heldoutFamilies.length)
     throw new Error('Cash/MTT exams repeated an exposed Turn family through a format/table alias');
@@ -480,6 +477,7 @@ async function assertHonestCorpusDiagnostic(send) {
   await navigateRoute(send, '#solver-corpus', 'PokerBench Solver Curriculum');
   await waitFor(send, `Boolean(document.querySelector('section.pc-enter'))`, 'solver corpus question');
   for (let attempt = 0; attempt < 12; attempt += 1) {
+    const committedBefore = await evaluate(send, `pokerCoachDebug.history().length`);
     await evaluate(
       send,
       '(' +
@@ -501,7 +499,9 @@ async function assertHonestCorpusDiagnostic(send) {
       `document.querySelector('section.pc-enter')?.textContent.includes('你的答案')`,
       'solver label feedback',
     );
-    const item = await evaluate(send, `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').at(-1)`);
+    // Feedback renders before the attempt is committed; read the record only once it is stored.
+    await waitFor(send, `pokerCoachDebug.history().length > ${committedBefore}`, 'solver label attempt persistence');
+    const item = await evaluate(send, `pokerCoachDebug.history().at(-1)`);
     if (item?.feedbackQuality === 'label-mismatch') {
       const text = await evaluate(send, `document.querySelector('section.pc-enter')?.textContent || ''`);
       if (item.errorType !== 'label-mismatch' || !text.includes('資料集標籤不一致（EV未知）'))
@@ -655,20 +655,13 @@ try {
     if (holeCount !== 2) throw new Error(`Solver cards were not rendered as two CardUI nodes (count=${holeCount}).`);
   }
   await assertVisibleBoard(cdp.send, 'Cash practice');
-  const beforeHistory = await evaluate(
-    cdp.send,
-    `JSON.parse(localStorage.getItem('poker_training_history_v6') || '[]').length`,
-  );
+  const beforeHistory = await evaluate(cdp.send, `pokerCoachDebug.history().length`);
   await evaluate(
     cdp.send,
     `(document.querySelector('[data-testid="decision-action"]') || document.querySelector('[data-testid="solver-action"]')).click(); true`,
   );
-  await waitFor(
-    cdp.send,
-    `JSON.parse(localStorage.getItem('poker_training_history_v6') || '[]').length > ${beforeHistory}`,
-    'automatic decision persistence',
-  );
-  const item = await evaluate(cdp.send, `JSON.parse(localStorage.getItem('poker_training_history_v6') || '[]').at(-1)`);
+  await waitFor(cdp.send, `pokerCoachDebug.history().length > ${beforeHistory}`, 'automatic decision persistence');
+  const item = await evaluate(cdp.send, `pokerCoachDebug.history().at(-1)`);
   if (!['scenario', 'solver-corpus'].includes(item.trainingType) || 'confidence' in item)
     throw new Error(`Infinite history contract failed: ${JSON.stringify(item)}`);
   if (item.gameFormat !== 'Cash') throw new Error('Cash practice recorded another format: ' + JSON.stringify(item));
@@ -719,12 +712,12 @@ try {
   await evaluate(cdp.send, `document.querySelector(${JSON.stringify(nextSelector)}).click(); true`);
   await waitFor(
     cdp.send,
-    `(()=>{const history=JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]');const found=history.find(entry=>entry.attemptId===${JSON.stringify(item.attemptId)});return found&&typeof found.trainingDwellMs==='number';})()`,
+    `(()=>{const history=pokerCoachDebug.history();const found=history.find(entry=>entry.attemptId===${JSON.stringify(item.attemptId)});return found&&typeof found.trainingDwellMs==='number';})()`,
     'explicit-Next training dwell upsert',
   );
   const finalizedItem = await evaluate(
     cdp.send,
-    `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').find(entry=>entry.attemptId===${JSON.stringify(item.attemptId)})`,
+    `pokerCoachDebug.history().find(entry=>entry.attemptId===${JSON.stringify(item.attemptId)})`,
   );
   if (finalizedItem.trainingDwellMs < finalizedItem.durationMs)
     throw new Error(`Training dwell shorter than decision latency: ${JSON.stringify(finalizedItem)}`);
@@ -746,10 +739,7 @@ try {
     `Boolean(document.querySelector('[data-testid="exam-action"]'))`,
     'Hidden Exam decision action',
   );
-  const examHistoryBefore = await evaluate(
-    cdp.send,
-    `JSON.parse(localStorage.getItem('poker_training_history_v6') || '[]').length`,
-  );
+  const examHistoryBefore = await evaluate(cdp.send, `pokerCoachDebug.history().length`);
   const examProgressBefore = await readExamProgress(cdp.send);
   if (!examProgressBefore) throw new Error('Hidden Exam progress was not readable before answer.');
   await evaluate(
@@ -763,10 +753,7 @@ try {
     throw new Error(
       `Hidden Exam double-click advanced more than once: ${JSON.stringify({ examProgressBefore, examProgressAfter })}`,
     );
-  const examHistoryAfter = await evaluate(
-    cdp.send,
-    `JSON.parse(localStorage.getItem('poker_training_history_v6') || '[]').length`,
-  );
+  const examHistoryAfter = await evaluate(cdp.send, `pokerCoachDebug.history().length`);
   if (examHistoryAfter !== examHistoryBefore)
     throw new Error(
       `Incomplete Hidden Exam persisted ${examHistoryAfter - examHistoryBefore} evaluation records before completion.`,
@@ -821,28 +808,15 @@ try {
     )
   )
     throw new Error('Cash/solver question leaked into MTT practice.');
-  const mttHistoryBefore = await evaluate(
-    cdp.send,
-    `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').length`,
-  );
+  const mttHistoryBefore = await evaluate(cdp.send, `pokerCoachDebug.history().length`);
   await evaluate(cdp.send, `document.querySelector('[data-testid="decision-action"]').click(); true`);
-  await waitFor(
-    cdp.send,
-    `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').length > ${mttHistoryBefore}`,
-    'MTT practice persistence',
-  );
-  const mttItem = await evaluate(
-    cdp.send,
-    `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').at(-1)`,
-  );
+  await waitFor(cdp.send, `pokerCoachDebug.history().length > ${mttHistoryBefore}`, 'MTT practice persistence');
+  const mttItem = await evaluate(cdp.send, `pokerCoachDebug.history().at(-1)`);
   if (mttItem.gameFormat !== 'MTT') throw new Error('MTT practice recorded another format: ' + JSON.stringify(mttItem));
   await completeReasoningProbe(cdp.send);
   await navigateRoute(cdp.send, '#exam-mode', 'Hidden Exam');
   await waitFor(cdp.send, `Boolean(document.querySelector('[data-testid="exam-action"]'))`, 'MTT hidden exam');
-  const mttExamBefore = await evaluate(
-    cdp.send,
-    `JSON.parse(localStorage.getItem('poker_training_history_v6')||'[]').length`,
-  );
+  const mttExamBefore = await evaluate(cdp.send, `pokerCoachDebug.history().length`);
   await completeExam(cdp.send, 'MTT', mttExamBefore);
   await verifyCourseLessons(cdp.send, 'MTT', [
     'course-mtt-10',

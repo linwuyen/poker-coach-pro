@@ -125,10 +125,19 @@ test('Hidden Exam commit revalidates exposure inside one exclusive cross-tab his
   const historySource = readFileSync('src/utils/history.ts', 'utf8');
   const examSource = readFileSync('src/features/training/ExamMode.tsx', 'utf8');
   assert.match(historySource, /locks\.request\(HISTORY_WRITE_LOCK,\s*\{\s*mode:\s*'exclusive'\s*\}/);
+  // localStorage fallback: read, mutate and write inside the lock callback.
   assert.match(
     historySource,
-    /const latest = loadHistory\(\);[\s\S]*const next = mutator\(latest\);[\s\S]*writeHistoryRaw\(next\)/,
+    /const latest = loadLocalHistory\(\);[\s\S]*const next = mutator\(latest\);[\s\S]*writeHistoryRaw\(next\)/,
   );
+  // IndexedDB: the same mutator runs against the latest records inside one readwrite transaction.
+  const storeSource = readFileSync('src/utils/historyStore.ts', 'utf8');
+  assert.match(historySource, /if \(database\) return database\.mutate\(mutator\)/);
+  assert.match(
+    storeSource,
+    /db\.transaction\(\s*\[ATTEMPTS_STORE, META_STORE\],\s*'readwrite'[\s\S]*next = mutator\(\[\.\.\.latest\.items\]\)/,
+  );
+  assert.match(storeSource, /if \(version === cache\.version\) apply\(cache\);\s*else readAll\(tx, version, apply\)/);
   assert.match(historySource, /Exclusive history locking is unavailable in this browser/);
   assert.match(examSource, /await updateHistoryExclusive\(\s*latest\s*=>/);
   assert.match(examSource, /filterFreshEvaluationItems\(\s*latest,\s*committedItems\s*\)/);
@@ -163,7 +172,8 @@ test('legacy snapshot writers share the lock and cannot delete a latest-only exa
     historySource,
     /export function saveHistory[\s\S]*locks\.request\(HISTORY_WRITE_LOCK,\s*\{\s*mode:\s*'exclusive'\s*\}/,
   );
-  assert.match(historySource, /mergeHistorySnapshots\(loadHistory\(\),\s*items\)/);
+  assert.match(historySource, /mergeHistorySnapshots\(loadLocalHistory\(\),\s*items\)/);
+  assert.match(historySource, /updateHistoryCoordinated\(latest => mergeHistorySnapshots\(latest, items\)\)/);
   assert.match(historySource, /Replacement semantics belong to updateHistoryCoordinated/);
 });
 

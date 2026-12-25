@@ -1,8 +1,11 @@
 import { ReactNode, StrictMode, Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import AppV2 from './app/AppV2';
+import { ErrorBoundary } from './app/ErrorBoundary';
+import { StorageAlert } from './app/StorageAlert';
 import { AnalysisContextBanner } from './features/analysis/AnalysisContextBanner';
 import { analysisRouteFromHash, readAnalysisContextFromHash } from './features/analysis/analysisContext';
+import { historyBackend, initHistoryStore, loadHistory } from './utils/history';
 import './index.css';
 
 const CalibrationDashboard = lazy(() =>
@@ -174,18 +177,31 @@ function RootRouter() {
   return <AppV2 />;
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Suspense
-      fallback={
-        <div data-testid="route-loading" className="grid min-h-screen place-items-center bg-slate-950 text-slate-400">
-          載入「想高龍了 德撲訓練機」…
-        </div>
-      }
-    >
-      <RootRouter />
-    </Suspense>
-  </StrictMode>,
+// Read-only view of committed training history, for browser E2E checks and support.
+Object.assign(globalThis, { pokerCoachDebug: { history: loadHistory, historyBackend } });
+
+// History is read synchronously throughout the app, so it must be loaded before the
+// first render. initHistoryStore never rejects; without IndexedDB it keeps localStorage.
+void initHistoryStore().then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <ErrorBoundary>
+        <StorageAlert />
+        <Suspense
+          fallback={
+            <div
+              data-testid="route-loading"
+              className="grid min-h-screen place-items-center bg-slate-950 text-slate-400"
+            >
+              載入「想高龍了 德撲訓練機」…
+            </div>
+          }
+        >
+          <RootRouter />
+        </Suspense>
+      </ErrorBoundary>
+    </StrictMode>,
+  ),
 );
 
 if ('serviceWorker' in navigator && import.meta.env.PROD)

@@ -1,6 +1,10 @@
 import { ConfidenceLevel, HistoryItem, PlayerProfile } from '../types';
 import { getHistoryMasteryKey, isHistoryCorrect } from '../learning-engine';
 import { historySkillIds } from '../learning-engine/skillGraph';
+import { loadPlayerProfile } from '../domain/playerProfile';
+import { RELIABILITY_STORAGE_KEY } from '../observability/reliability';
+import { HistoryDatabase, openHistoryDatabase } from './historyStore';
+import { isQuotaError, reportStorageFailure } from './storageHealth';
 
 export const HISTORY_KEY = 'poker_training_history_v6';
 const HISTORY_WRITE_LOCK = `${HISTORY_KEY}:exclusive-write`;
@@ -35,16 +39,62 @@ const normalize = (item: HistoryItem, index: number): HistoryItem => {
   return normalized;
 };
 
+/**
+ * Callbacks passed to locks.request are always async functions. A failed write then
+ * surfaces as a rejection; some Web Locks implementations (Node 24) never release a lock
+ * whose callback throws synchronously.
+ */
 function historyLocks(): HistoryLockManager | undefined {
   if (typeof navigator === 'undefined') return undefined;
   return (navigator as Navigator & { locks?: HistoryLockManager }).locks;
 }
 
+/**
+ * The only place history reaches the browser store. A failed write leaves the previous
+ * history intact, is reported to the learner through storageHealth, and is rethrown so
+ * callers can roll back what they showed.
+ */
 function writeHistoryRaw(items: HistoryItem[]): void {
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(items.map(normalize)));
+  const serialized = JSON.stringify(items.map(normalize));
+  try {
+    localStorage.setItem(HISTORY_KEY, serialized);
+  } catch (error) {
+    if (isQuotaError(error)) {
+      // Diagnostics are replaceable; a learner's decision is not. Give up the log first,
+      // then pre-migration copies, which the current key already supersedes.
+      try {
+        localStorage.removeItem(RELIABILITY_STORAGE_KEY);
+        if (localStorage.getItem(HISTORY_KEY) !== null)
+          LEGACY_HISTORY_KEYS.forEach(key => localStorage.removeItem(key));
+        localStorage.setItem(HISTORY_KEY, serialized);
+        return;
+      } catch {
+        /* Still full: report the original failure below. */
+      }
+    }
+    reportStorageFailure(error);
+    throw error;
+  }
+}
+
+/**
+ * History lives in IndexedDB once initHistoryStore() has adopted it. Until then, and in
+ * browsers where IndexedDB cannot be opened, the localStorage implementation below is
+ * used unchanged. Anything written to localStorage is adopted on the next start.
+ */
+let database: HistoryDatabase | null = null;
+
+export type HistoryBackend = 'indexeddb' | 'localstorage';
+
+export function historyBackend(): HistoryBackend {
+  return database ? 'indexeddb' : 'localstorage';
 }
 
 export function loadHistory(): HistoryItem[] {
+  return database ? database.snapshot() : loadLocalHistory();
+}
+
+function loadLocalHistory(): HistoryItem[] {
   try {
     const current = localStorage.getItem(HISTORY_KEY);
     if (current) return (JSON.parse(current) as HistoryItem[]).map(normalize);
@@ -52,7 +102,11 @@ export function loadHistory(): HistoryItem[] {
       const legacy = localStorage.getItem(key);
       if (!legacy) continue;
       const migrated = (JSON.parse(legacy) as HistoryItem[]).map(normalize);
-      writeHistoryRaw(migrated);
+      try {
+        writeHistoryRaw(migrated);
+      } catch {
+        /* Keep showing the legacy records; migration is retried on the next load. */
+      }
       return migrated;
     }
     return [];
@@ -77,18 +131,33 @@ export function mergeHistorySnapshots(latest: HistoryItem[], incoming: HistoryIt
  * tab. Replacement semantics belong to updateHistoryCoordinated(() => replacement).
  */
 export function saveHistory(items: HistoryItem[]): void {
-  const locks = historyLocks();
-  if (!locks?.request) {
-    writeHistoryRaw(items);
+  if (database) {
+    void updateHistoryCoordinated(latest => mergeHistorySnapshots(latest, items)).catch(() => {
+      /* Already reported to the learner by the store. */
+    });
     return;
   }
-  void locks.request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, () => {
-    writeHistoryRaw(mergeHistorySnapshots(loadHistory(), items));
-  });
+  const locks = historyLocks();
+  if (!locks?.request) {
+    try {
+      writeHistoryRaw(items);
+    } catch {
+      /* Already reported to the learner by writeHistoryRaw. */
+    }
+    return;
+  }
+  void locks
+    .request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, async () => {
+      writeHistoryRaw(mergeHistorySnapshots(loadLocalHistory(), items));
+    })
+    .catch(() => {
+      /* Already reported to the learner by writeHistoryRaw. */
+    });
 }
 
-function mutateHistory(mutator: (latest: HistoryItem[]) => HistoryItem[]): HistoryItem[] {
-  const latest = loadHistory();
+function mutateHistory(mutator: (latest: HistoryItem[]) => HistoryItem[]): HistoryItem[] | Promise<HistoryItem[]> {
+  if (database) return database.mutate(mutator);
+  const latest = loadLocalHistory();
   const next = mutator(latest);
   writeHistoryRaw(next);
   return next;
@@ -105,7 +174,7 @@ export async function updateHistoryExclusive(
 ): Promise<HistoryItem[]> {
   const locks = historyLocks();
   if (!locks?.request) throw new Error('Exclusive history locking is unavailable in this browser.');
-  return locks.request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, () => mutateHistory(mutator));
+  return locks.request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, async () => mutateHistory(mutator));
 }
 
 /**
@@ -119,7 +188,7 @@ export async function updateHistoryCoordinated(
 ): Promise<HistoryItem[]> {
   const locks = historyLocks();
   if (!locks?.request) return mutateHistory(mutator);
-  return locks.request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, () => mutateHistory(mutator));
+  return locks.request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, async () => mutateHistory(mutator));
 }
 
 export async function persistHistoryItem(item: HistoryItem): Promise<HistoryItem[]> {
@@ -131,9 +200,115 @@ export async function persistHistoryItems(items: HistoryItem[]): Promise<History
   return updateHistoryCoordinated(latest => mergeHistorySnapshots(latest, items));
 }
 
-export function clearHistory(): void {
+/** Clear every stored attempt on the same lock as training and Hidden Exam writes. */
+export async function clearHistoryCoordinated(): Promise<HistoryItem[]> {
+  const clear = async (): Promise<HistoryItem[]> => {
+    if (database) await database.mutate(() => [], { strict: true });
+    clearLocalHistory();
+    return [];
+  };
+  const locks = historyLocks();
+  if (!locks?.request) return clear();
+  return locks.request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, clear);
+}
+
+function clearLocalHistory(): void {
   localStorage.removeItem(HISTORY_KEY);
   LEGACY_HISTORY_KEYS.forEach(key => localStorage.removeItem(key));
+}
+
+/**
+ * The newest history copy still in localStorage, with the keys it makes redundant.
+ * Returns null when there is nothing to adopt or the newest copy cannot be read; an
+ * unreadable copy is left exactly where it is.
+ */
+function readLocalHistoryForAdoption(): { items: HistoryItem[]; keys: string[] } | null {
+  const candidates = [HISTORY_KEY, ...LEGACY_HISTORY_KEYS];
+  try {
+    for (const [index, key] of candidates.entries()) {
+      const raw = localStorage.getItem(key);
+      if (!raw) continue;
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return null;
+      return { items: (parsed as HistoryItem[]).map(normalize), keys: candidates.slice(index) };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function withTimeout<T>(promise: Promise<T>, milliseconds: number, onLate: (value: T) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      reject(new Error('Opening the history database timed out.'));
+    }, milliseconds);
+    promise.then(
+      value => {
+        clearTimeout(timer);
+        if (timedOut) onLate(value);
+        else resolve(value);
+      },
+      error => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+let initializing: Promise<HistoryBackend> | null = null;
+
+/**
+ * Open the IndexedDB history and move any localStorage history into it. Call once before
+ * the first render. Never rejects: if IndexedDB is missing or cannot be opened, the app
+ * keeps using localStorage and tries again on the next start.
+ *
+ * The localStorage copy is removed only after the transaction that stores it has been
+ * flushed to disk. It is merged rather than assumed to be older, so records written by a
+ * tab still running a previous version of the app are picked up on a later start.
+ */
+export function initHistoryStore(factory: IDBFactory | undefined = globalThis.indexedDB): Promise<HistoryBackend> {
+  if (database) return Promise.resolve('indexeddb');
+  if (!factory) return Promise.resolve('localstorage');
+  initializing ??= (async (): Promise<HistoryBackend> => {
+    let opened: HistoryDatabase | undefined;
+    try {
+      opened = await withTimeout(
+        openHistoryDatabase(factory, { normalize, onStorageFailure: reportStorageFailure }),
+        5000,
+        late => late.close(),
+      );
+      const store = opened;
+      const adopt = async () => {
+        const local = readLocalHistoryForAdoption();
+        if (!local) return;
+        if (local.items.length)
+          await store.mutate(latest => mergeHistorySnapshots(latest, local.items), { strict: true });
+        local.keys.forEach(key => localStorage.removeItem(key));
+      };
+      const locks = historyLocks();
+      if (locks?.request) await locks.request(HISTORY_WRITE_LOCK, { mode: 'exclusive' }, adopt);
+      else await adopt();
+      database = store;
+      return 'indexeddb';
+    } catch (error) {
+      opened?.close();
+      console.warn('Training history stays in localStorage for this visit.', error);
+      return 'localstorage';
+    } finally {
+      initializing = null;
+    }
+  })();
+  return initializing;
+}
+
+/** Close the IndexedDB history and return to the localStorage implementation. */
+export function closeHistoryStore(): void {
+  database?.close();
+  database = null;
 }
 export function createAttemptId(): string {
   return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -201,21 +376,41 @@ export function exportTrainingData(history: HistoryItem[], starredIds: string[],
   link.click();
   URL.revokeObjectURL(url);
 }
-export async function importTrainingData(
-  file: File,
-): Promise<{ history: HistoryItem[]; starredIds: string[]; playerProfile?: PlayerProfile }> {
-  const parsed = JSON.parse(await file.text()) as {
-    version?: number;
+/** Export whatever is stored right now. Used by recovery screens that hold no React state. */
+export function exportStoredTrainingData(): void {
+  let starredIds: string[] = [];
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem('poker_starred_ids') || '[]');
+    if (Array.isArray(parsed)) starredIds = parsed.filter((id): id is string => typeof id === 'string');
+  } catch {
+    /* Starred ids are optional in a backup. */
+  }
+  exportTrainingData(loadHistory(), starredIds, loadPlayerProfile());
+}
+/** Validate and normalize a backup file's text without touching browser storage. */
+export function parseTrainingBackup(text: string): TrainingBackup {
+  const parsed = JSON.parse(text) as {
+    exportedAt?: unknown;
     history?: HistoryItem[];
     starredIds?: unknown[];
     playerProfile?: PlayerProfile;
-  };
+  } | null;
   if (!parsed || !Array.isArray(parsed.history)) throw new Error('Invalid Poker Coach backup file.');
-  const history = parsed.history.map(normalize);
-  const starredIds = Array.isArray(parsed.starredIds)
-    ? parsed.starredIds.filter((id: unknown): id is string => typeof id === 'string')
-    : [];
+  return {
+    version: 6,
+    exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : new Date().toISOString(),
+    history: parsed.history.map(normalize),
+    starredIds: Array.isArray(parsed.starredIds)
+      ? parsed.starredIds.filter((id: unknown): id is string => typeof id === 'string')
+      : [],
+    playerProfile: parsed.playerProfile,
+  };
+}
+export async function importTrainingData(
+  file: File,
+): Promise<{ history: HistoryItem[]; starredIds: string[]; playerProfile?: PlayerProfile }> {
+  const { history, starredIds, playerProfile } = parseTrainingBackup(await file.text());
   await updateHistoryCoordinated(() => history);
   localStorage.setItem('poker_starred_ids', JSON.stringify(starredIds));
-  return { history, starredIds, playerProfile: parsed.playerProfile };
+  return { history, starredIds, playerProfile };
 }
