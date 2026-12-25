@@ -1,4 +1,5 @@
 import { HistoryItem, MasteryStatus, Scenario, ScenarioStep, Street, TruthTier } from '../types';
+import { utcDayKey } from './calendarDay';
 import { effectiveEvLoss, evRegretScore } from './ev';
 import { historyContextFamilyId, inferSituationIdsFromHistory } from './contextIdentity';
 import { firstTransferEvidence, hasValidLearningContext, hasValidTransferEvidence } from './transferBenchmark';
@@ -160,7 +161,14 @@ function compatibleSkill(id: string, street?: Street, format?: SkillFormat): boo
   return true;
 }
 
-export function inferSkillIds(category: string[] = [], street?: Street, format?: SkillFormat): string[] {
+/**
+ * Pattern inference depends only on these three inputs, and long histories repeat the same
+ * few hundred combinations, so the regex pass runs once per distinct combination.
+ */
+const inferredSkillIds = new Map<string, readonly string[]>();
+const INFERRED_SKILL_IDS_LIMIT = 4096;
+
+function inferSkillIdsUncached(category: string[], street?: Street, format?: SkillFormat): string[] {
   const text = textFor(category, street);
   const ids = SKILL_GRAPH.filter(
     skill => compatibleSkill(skill.id, street, format) && skill.patterns.some(pattern => pattern.test(text)),
@@ -177,6 +185,19 @@ export function inferSkillIds(category: string[] = [], street?: Street, format?:
   return [...new Set(ids)];
 }
 
+export function inferSkillIds(category: string[] = [], street?: Street, format?: SkillFormat): string[] {
+  // Both the matched text and compatibleSkill read only the joined categories, street and format.
+  // Length-prefixed, so no two different inputs share a key.
+  const key = `${format?.length ?? 0}:${format ?? ''}${street?.length ?? 0}:${street ?? ''}${category.join(' ')}`;
+  let ids = inferredSkillIds.get(key);
+  if (!ids) {
+    ids = inferSkillIdsUncached(category, street, format);
+    if (inferredSkillIds.size >= INFERRED_SKILL_IDS_LIMIT) inferredSkillIds.clear();
+    inferredSkillIds.set(key, ids);
+  }
+  return [...ids];
+}
+
 /** Attribute one attempt only to concepts visible at that exact decision step. */
 export function inferScenarioStepSkillIds(
   scenario: Pick<Scenario, 'category'> & Partial<Pick<Scenario, 'type'>>,
@@ -190,11 +211,26 @@ export function inferScenarioStepSkillIds(
   return inferSkillIds([...(scenario.category || []), ...(step.conceptIds || [])], step.street, scenario.type);
 }
 
+/** Authored courses by id, with their curriculum position. Built on first use: the curriculum imports this module's siblings. */
+let practicalCourseIndex: Map<string, { course: Scenario; order: number }> | undefined;
+
+/** The first authored course, in curriculum order, whose id is the attempt's scenario or decision family. */
+function practicalCourseFor(item: Pick<HistoryItem, 'scenarioId' | 'decisionFamilyId'>): Scenario | undefined {
+  if (!practicalCourseIndex) {
+    practicalCourseIndex = new Map();
+    practicalCurriculum.forEach((course, order) => {
+      if (!practicalCourseIndex!.has(course.id)) practicalCourseIndex!.set(course.id, { course, order });
+    });
+  }
+  const byScenario = practicalCourseIndex.get(item.scenarioId);
+  const byFamily = item.decisionFamilyId === undefined ? undefined : practicalCourseIndex.get(item.decisionFamilyId);
+  if (!byScenario || !byFamily) return (byScenario || byFamily)?.course;
+  return (byScenario.order <= byFamily.order ? byScenario : byFamily).course;
+}
+
 /** Repair known authored-course attribution without deleting exposure or review history. */
 export function historySkillIds(item: HistoryItem): string[] {
-  const scenario = practicalCurriculum.find(
-    course => course.id === item.scenarioId || course.id === item.decisionFamilyId,
-  );
+  const scenario = practicalCourseFor(item);
   if (scenario && (item.trainingType === undefined || item.trainingType === 'scenario')) {
     const step = item.stepId
       ? scenario.steps.find(candidate => candidate.id === item.stepId)
@@ -232,11 +268,11 @@ function contextKey(item: HistoryItem): string {
 
 function evidenceSampleSize(items: HistoryItem[]): number {
   const seenContexts = new Set<string>();
-  const seenDays = new Set<string>();
+  const seenDays = new Set<number | string>();
   let ess = 0;
   items.forEach(item => {
     const context = contextKey(item);
-    const day = new Date(item.timestamp).toISOString().slice(0, 10);
+    const day = utcDayKey(item.timestamp);
     const contextNovelty = seenContexts.has(context) ? 0.32 : 1;
     const temporalNovelty = seenDays.has(day) ? 0.85 : 1.12;
     const delayed = item.isDelayedReview ? 1.2 : 1;
@@ -249,19 +285,28 @@ function evidenceSampleSize(items: HistoryItem[]): number {
   return ess;
 }
 
-export function calculateSkillMastery(history: HistoryItem[], now = Date.now()): SkillMastery[] {
+/**
+ * Gradable attempts grouped by attributed skill, each group in history order. Skill ids are
+ * resolved once per attempt; every skill-level report reads these groups.
+ */
+export function groupAttemptsBySkill(history: HistoryItem[]): Map<string, HistoryItem[]> {
   const groups = new Map<string, HistoryItem[]>();
-  history
-    .filter(item => item.trainingType !== 'custom' && hasValidLearningContext(item))
-    .forEach(item => {
-      const skillIds = historySkillIds(item);
-      skillIds.forEach(skillId => {
-        const group = groups.get(skillId) || [];
-        group.push(item);
-        groups.set(skillId, group);
-      });
-    });
+  for (const item of history) {
+    if (item.trainingType === 'custom' || !hasValidLearningContext(item)) continue;
+    for (const skillId of historySkillIds(item)) {
+      const group = groups.get(skillId);
+      if (group) group.push(item);
+      else groups.set(skillId, [item]);
+    }
+  }
+  return groups;
+}
 
+export function calculateSkillMastery(history: HistoryItem[], now = Date.now()): SkillMastery[] {
+  return skillMasteryFromGroups(groupAttemptsBySkill(history), now);
+}
+
+export function skillMasteryFromGroups(groups: Map<string, HistoryItem[]>, now = Date.now()): SkillMastery[] {
   return [...groups.entries()]
     .map(([skillId, attempts]) => {
       const node = getSkillNode(skillId);

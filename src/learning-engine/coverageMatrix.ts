@@ -94,17 +94,22 @@ export function buildSituationCoverage(scenarios: Scenario[], history: HistoryIt
   // Preserve contexts discovered from solver/transfer evidence even if the curated
   // scenario catalog does not contain that situation id. Normalize producer-specific
   // `situation.*` prefixes so solver and curated evidence share the same row.
+  // The same pass groups the gradable attempts by situation, each group in history order,
+  // so no situation has to scan the whole history again.
+  const attempts = new Map<string, HistoryItem[]>();
   history.forEach(item =>
     historySituationIds(item).forEach(id => {
       if (!universe.has(id)) universe.set(id, { available: 0, training: 0, holdout: 0 });
+      if (item.trainingType === 'custom') return;
+      const group = attempts.get(id);
+      if (group) group.push(item);
+      else attempts.set(id, [item]);
     }),
   );
 
   return [...universe.entries()]
     .map(([situationId, source]) => {
-      const items = history.filter(
-        item => item.trainingType !== 'custom' && historySituationIds(item).includes(situationId),
-      );
+      const items = attempts.get(situationId) || [];
       const transfer = items.filter(item => transferEvidence.has(item));
       const evItems = items.filter(verifiedEv);
       const hitRate = accuracy(items);

@@ -1,6 +1,12 @@
 import type { HistoryItem } from '../types';
 import type { InfiniteHandCandidate } from './infiniteHandGenerator';
-import { calculateSkillMastery, getSkillNode, inferScenarioSkillIds, historySkillIds, SKILL_GRAPH } from './skillGraph';
+import {
+  getSkillNode,
+  groupAttemptsBySkill,
+  inferScenarioSkillIds,
+  skillMasteryFromGroups,
+  SKILL_GRAPH,
+} from './skillGraph';
 import { currentDueReviews } from './index';
 import { firstTransferEvidence, hasValidLearningContext } from './transferBenchmark';
 import { historyForTrainingTrack, type TrainingTrack } from '../domain/trainingTrack';
@@ -221,17 +227,14 @@ export function verifiedEvNorthStar(history: HistoryItem[], now = Date.now()): V
   };
 }
 
-function skillIdsForItem(item: HistoryItem): string[] {
-  return historySkillIds(item);
-}
-
 export function buildKnowledgeStates(history: HistoryItem[], track?: TrainingTrack): SkillKnowledgeState[] {
   if (track) history = historyForTrainingTrack(history, track);
-  history = history.filter(hasValidLearningContext);
-  const mastery = new Map(calculateSkillMastery(history).map(item => [item.skillId, item]));
+  // One pass attributes every attempt; mastery and the per-node evidence below share the groups.
+  const attempts = groupAttemptsBySkill(history);
+  const mastery = new Map(skillMasteryFromGroups(attempts).map(item => [item.skillId, item]));
   return SKILL_GRAPH.filter(node => track !== 'cash' || node.parent !== 'tournament')
     .map(node => {
-      const items = history.filter(item => item.trainingType !== 'custom' && skillIdsForItem(item).includes(node.id));
+      const items = attempts.get(node.id) || [];
       const recent = [...items].sort((a, b) => b.timestamp - a.timestamp).slice(0, 12);
       const delayed = items.filter(item => item.isDelayedReview);
       const transfer = firstTransferEvidence(items);

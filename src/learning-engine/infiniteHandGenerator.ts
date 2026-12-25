@@ -255,6 +255,14 @@ function duePokerBenchExposures(history: HistoryItem[], now: number): Set<string
   );
 }
 
+/**
+ * The only thing the candidate pool reads from history: which reserved rows have a practice
+ * review due. While this key is unchanged, a pool built from an earlier history is still current.
+ */
+export function duePokerBenchExposureKey(history: HistoryItem[], now = Date.now()): string {
+  return [...duePokerBenchExposures(history, now)].sort().join('\n');
+}
+
 function rowExposureIdentity(row: PokerBenchRow): string {
   return `solver:${POKERBENCH_SOURCE.id}:${POKERBENCH_FILES[row.split].split}:${row.id}`;
 }

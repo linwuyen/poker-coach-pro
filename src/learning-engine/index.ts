@@ -1,4 +1,5 @@
 import { ConfidenceLevel, Feedback, FeedbackQuality, HistoryItem, MasteryStatus, Scenario } from '../types';
+import { utcDayKey } from './calendarDay';
 import { calculateSkillMastery } from './skillGraph';
 import { canonicalDecisionFamilyId, historyContextFamilyId, historyDecisionFamilyId } from './contextIdentity';
 import { hasValidLearningContext, hasValidTransferEvidence, transferBenchmarkReport } from './transferBenchmark';
@@ -119,27 +120,31 @@ export function currentDueReviews(history: HistoryItem[], now = Date.now()): His
   // fingerprint/mastery key. Old corpus records implicitly used PokerBench.
   const datasetBase = (item: HistoryItem) =>
     JSON.stringify([item.truthSourceId || 'pokerbench-aaai2025', item.datasetRowId]);
+  // Serialized once per attempt; both passes below need it.
+  const datasetBases = practice.map(item => (item.datasetRowId ? datasetBase(item) : undefined));
   const knownSplits = new Map<string, Set<string>>();
-  for (const item of practice) {
-    if (!item.datasetRowId || !item.datasetSplit) continue;
-    const base = datasetBase(item);
+  practice.forEach((item, index) => {
+    const base = datasetBases[index];
+    if (base === undefined || !item.datasetSplit) return;
     const splits = knownSplits.get(base) || new Set<string>();
     splits.add(item.datasetSplit);
     knownSplits.set(base, splits);
-  }
+  });
   const latest = new Map<string, HistoryItem>();
-  for (const item of practice) {
-    let key = getHistoryMasteryKey(item);
-    if (item.datasetRowId) {
-      const splits = knownSplits.get(datasetBase(item));
+  practice.forEach((item, index) => {
+    const base = datasetBases[index];
+    let key: string;
+    if (base === undefined) key = getHistoryMasteryKey(item);
+    else {
+      const splits = knownSplits.get(base);
       // Missing legacy splits join only an unambiguous source+row; distinct
       // known splits never clear one another's schedules.
       const split = item.datasetSplit || (splits?.size === 1 ? [...splits][0] : '');
-      key = JSON.stringify(['dataset', datasetBase(item), split]);
+      key = JSON.stringify(['dataset', base, split]);
     }
     const previous = latest.get(key);
     if (!previous || previous.timestamp < item.timestamp) latest.set(key, item);
-  }
+  });
   // A concept review answers a due key with a *different* hand of the same concept. When it is
   // newer than the key's own latest attempt, the covered schedule replaces the stale one.
   for (const item of practice) {
@@ -234,7 +239,7 @@ function effectiveSampleCount(items: HistoryItem[]): number {
   const contexts = new Set(
     items.map(item => historyContextFamilyId(item) || `scenario:${historyDecisionFamilyId(item)}`),
   ).size;
-  const days = new Set(items.map(item => new Date(item.timestamp).toISOString().slice(0, 10))).size;
+  const days = new Set(items.map(item => utcDayKey(item.timestamp))).size;
   const delayed = items.filter(item => item.isDelayedReview).length;
   const transfer = items.filter(hasValidTransferEvidence).length;
   return Math.min(items.length, contexts * 1.4 + days * 0.45 + delayed * 0.35 + transfer * 0.45);

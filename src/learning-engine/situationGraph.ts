@@ -1,3 +1,4 @@
+import { utcDayKey } from './calendarDay';
 import { HistoryItem, Scenario, StackBand, Street } from '../types';
 import { getStackBand } from '../domain/playerProfile';
 import { effectiveEvLoss, evRegretScore } from './ev';
@@ -104,7 +105,12 @@ export function calculateSituationLeaks(history: HistoryItem[]): SituationLeak[]
   history
     .filter(item => item.trainingType !== 'custom')
     .forEach(item => {
-      inferSituationIdsFromHistory(item).forEach(id => groups.set(id, [...(groups.get(id) || []), item]));
+      // Append in place: copying the group for every attempt is quadratic in a long history.
+      inferSituationIdsFromHistory(item).forEach(id => {
+        const group = groups.get(id);
+        if (group) group.push(item);
+        else groups.set(id, [item]);
+      });
     });
   return [...groups.entries()]
     .map(([situationId, attempts]) => {
@@ -127,7 +133,7 @@ export function calculateSituationLeaks(history: HistoryItem[]): SituationLeak[]
       const contextFamilies = new Set(
         attempts.map(item => historyContextFamilyId(item) || `scenario:${item.scenarioId}`),
       ).size;
-      const days = new Set(attempts.map(item => new Date(item.timestamp).toISOString().slice(0, 10))).size;
+      const days = new Set(attempts.map(item => utcDayKey(item.timestamp))).size;
       const effectiveSamples = Math.min(attempts.length, contextFamilies * 1.5 + days * 0.5);
       return {
         situationId,
