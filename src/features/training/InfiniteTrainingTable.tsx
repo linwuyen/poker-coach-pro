@@ -14,6 +14,7 @@ import { inferScenarioStepSkillIds } from '../../learning-engine/skillGraph';
 import { buildGeneratedVariantPool } from '../../learning-engine/variantGenerator';
 import {
   buildInfiniteCandidatePool,
+  duePokerBenchExposureKey,
   InfiniteHandCandidate,
   selectNextInfiniteCandidate,
   summarizeInfinitePool,
@@ -80,6 +81,10 @@ export function InfiniteTrainingTable({
 
   const [presentation, setPresentation] = useState(0);
 
+  // Building the pool fingerprints every scenario and dataset row. History only decides which
+  // reserved rows are due for review, so the pool is rebuilt when that set changes, not on
+  // every answer.
+  const dueExposureKey = useMemo(() => duePokerBenchExposureKey(history), [history]);
   const pool = useMemo(
     () =>
       buildInfiniteCandidatePool(scenarioBank, safeVariants, pokerBenchRows, history).filter(item =>
@@ -87,7 +92,8 @@ export function InfiniteTrainingTable({
           ? scenarioMatchesTrainingTrack(item.scenario, track, profile)
           : pokerBenchMatchesTrainingTrack(item.row, track, profile),
       ),
-    [scenarioBank, safeVariants, pokerBenchRows, history, track, profile],
+    // `history` is read through dueExposureKey.
+    [scenarioBank, safeVariants, pokerBenchRows, dueExposureKey, track, profile],
   );
   const summary = useMemo(
     () => summarizeInfinitePool(scenarioBank, safeVariants, pokerBenchRows, pool),

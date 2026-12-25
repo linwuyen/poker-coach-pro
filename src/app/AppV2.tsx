@@ -90,6 +90,9 @@ const CounterfactualReview = lazy(() =>
   import('../features/training/CounterfactualTrainer').then(module => ({ default: module.CounterfactualTrainer })),
 );
 
+/** Stands in for the history while no visible page reads a report, so the report is not recomputed. */
+const NO_HISTORY: HistoryItem[] = [];
+
 const TRAINING_TYPES = new Set(['scenario', 'range', 'counterfactual', 'solver-corpus', 'transfer', 'gto']);
 
 export default function AppV2() {
@@ -128,18 +131,25 @@ export default function AppV2() {
       ),
     [track, profile],
   );
-  const weaknesses = useMemo(() => getWeaknessInsights(trackHistory).slice(0, 8), [trackHistory]);
-  const metrics = useMemo(() => getLearningMetrics(trackHistory), [trackHistory]);
-  const mastery = useMemo(() => calculateMastery(trackHistory), [trackHistory]);
-  const northStar = useMemo(() => verifiedEvNorthStar(trackHistory), [trackHistory]);
-  const knowledge = useMemo(() => buildKnowledgeStates(trackHistory, track), [trackHistory, track]);
-  const calibration = useMemo(() => adaptiveCalibrationReport(trackHistory), [trackHistory]);
-  const dueCount = useMemo(() => currentDueReviews(trackHistory).length, [trackHistory]);
-  const dueDrills = useMemo(() => buildDueDrillQueue(trackHistory, track), [trackHistory, track]);
+  // Each report below is a pass over the whole history, and every answer changes the history.
+  // A report is read only by the page that shows it, so it follows the history only while that
+  // page is on screen: an open trainer, or a page that does not show it, costs nothing.
+  const pagesVisible = !tool && !drillReview && !lesson && !sessionOpen;
+  const queueHistory = pagesVisible ? trackHistory : NO_HISTORY;
+  const summaryHistory = pagesVisible && page !== 'train' ? trackHistory : NO_HISTORY;
+  const analysisHistory = pagesVisible && page === 'analysis' ? trackHistory : NO_HISTORY;
+  const weaknesses = useMemo(() => getWeaknessInsights(summaryHistory).slice(0, 8), [summaryHistory]);
+  const metrics = useMemo(() => getLearningMetrics(summaryHistory), [summaryHistory]);
+  const mastery = useMemo(() => calculateMastery(analysisHistory), [analysisHistory]);
+  const northStar = useMemo(() => verifiedEvNorthStar(summaryHistory), [summaryHistory]);
+  const knowledge = useMemo(() => buildKnowledgeStates(analysisHistory, track), [analysisHistory, track]);
+  const calibration = useMemo(() => adaptiveCalibrationReport(analysisHistory), [analysisHistory]);
+  const dueCount = useMemo(() => currentDueReviews(summaryHistory).length, [summaryHistory]);
+  const dueDrills = useMemo(() => buildDueDrillQueue(queueHistory, track), [queueHistory, track]);
   const rulebookScenarios = useMemo(() => [...scenarios, ...buildGeneratedVariantPool(coreScenarios, 6)], []);
-  const rulebook = useMemo(() => buildRulebook(trackHistory, rulebookScenarios), [trackHistory, rulebookScenarios]);
-  const fluency = useMemo(() => fluencyReport(trackHistory), [trackHistory]);
-  const efficiency = useMemo(() => learningEfficiency(trackHistory), [trackHistory]);
+  const rulebook = useMemo(() => buildRulebook(summaryHistory, rulebookScenarios), [summaryHistory, rulebookScenarios]);
+  const fluency = useMemo(() => fluencyReport(analysisHistory), [analysisHistory]);
+  const efficiency = useMemo(() => learningEfficiency(analysisHistory), [analysisHistory]);
   const openTool = (next: 'range-grid' | 'live-log') => {
     setHistory(loadHistory());
     setDrillReview(null);
